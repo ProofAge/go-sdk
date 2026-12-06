@@ -125,7 +125,7 @@ or every HTTPS call fails with an unknown-authority error. You can also embed th
 module, not to this one.
 
 **FIPS.** HMAC-SHA256 and SHA-256 are approved algorithms, so everything works with Go's FIPS 140-3 mode
-(`GODEBUG=fips140=on`, Go 1.24+). CI runs the `signature` tests in that mode.
+(`GODEBUG=fips140=on`, Go 1.24+). CI runs the whole test suite with `GODEBUG=fips140=only`. In that mode Go refuses HMAC keys shorter than 14 bytes; ProofAge secret keys are far longer, and `NewClient` returns a `ConfigError` for a shorter one.
 
 ## Retries, timeouts and clocks
 
