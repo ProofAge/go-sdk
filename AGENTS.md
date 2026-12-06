@@ -40,7 +40,7 @@ SDKs' units**, so one `.env` serves them all; the struct fields are Go durations
 | `Version` | `PROOFAGE_VERSION` | `v1` | |
 | `Timeout` | `PROOFAGE_TIMEOUT` (**seconds**) | `30s` | Per attempt (a context deadline). Node reads this variable in milliseconds |
 | `RetryAttempts` | `PROOFAGE_RETRY_ATTEMPTS` | `3` | `1` means no retries |
-| `RetryDelay` | `PROOFAGE_RETRY_DELAY` (**milliseconds**) | `1s` | Linear backoff unit (delay × attempt); `PROOFAGE_RETRY_DELAY=1000` is one second |
+| `RetryDelay` | `PROOFAGE_RETRY_DELAY` (**milliseconds**) | `1s` | Linear backoff unit (delay × attempt); `PROOFAGE_RETRY_DELAY=1000` is one second. The field cannot express zero (0 means "unset"); `PROOFAGE_RETRY_DELAY=0` means no delay |
 | `HTTPClient` | — | owned | Used as given; the SDK never closes it or sets its `Timeout`. Make it return redirects instead of following them |
 | `SDKTokens` | — | none | `name/version` tokens for a package wrapping this SDK (see "SDK identification") |
 | `UserAgent` | — | SDK default | Replaces the User-Agent; `X-ProofAge-Sdk` is still sent |
@@ -265,7 +265,9 @@ Headers: `X-Auth-Client` (api key), `X-Timestamp` (unix seconds), `X-HMAC-Signat
 (= hex HMAC-SHA256 of `{timestamp}.{rawJsonBody}` with the active secret key, or for a webhook
 subscription the secret key that created it while that key exists),
 `X-ProofAge-Webhook-Delivery-Id` (the same on every automatic retry of one delivery, a new one on a
-manual resend — **de-duplicate on it**: the signature has no replay protection inside the tolerance window).
+manual resend). The delivery ID is **not covered by the HMAC**: de-duplicate on it to handle ProofAge's honest
+retries, and against a replayed capture inside the tolerance window also de-duplicate on the signature (or a hash of
+timestamp and body) and apply status changes idempotently.
 
 ```go
 func hook(w http.ResponseWriter, r *http.Request) {

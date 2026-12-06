@@ -84,12 +84,12 @@ Every empty `Config` field falls back to its environment variable, then to the d
 | Field | Environment | Default | Notes |
 |---|---|---|---|
 | `APIKey` | `PROOFAGE_API_KEY` | required | |
-| `SecretKey` | `PROOFAGE_SECRET_KEY` | required | Signs requests. Never sent, never printed: not by `%v`, `%+v` or `%#v` of the client or config, not in any error |
+| `SecretKey` | `PROOFAGE_SECRET_KEY` | required | Signs requests. Never sent and never printed: `Config`, `Client` and both `WebhookOptions` types print `***` under every fmt verb (except `%p` on a struct value, which `go vet` rejects) and in `log/slog`, and no error contains it |
 | `BaseURL` | `PROOFAGE_BASE_URL` | `https://api.proofage.net` | The API origin. A trailing `/v1` is stripped, so the OpenAPI `servers` entry works. A path prefix (a proxy) is allowed; the signature covers `/v1/...` only |
 | `Version` | `PROOFAGE_VERSION` | `v1` | |
 | `Timeout` | `PROOFAGE_TIMEOUT` | `30s` | Per attempt. **The environment value is in seconds** |
 | `RetryAttempts` | `PROOFAGE_RETRY_ATTEMPTS` | `3` | `1` means no retries |
-| `RetryDelay` | `PROOFAGE_RETRY_DELAY` | `1s` | Linear backoff (delay × attempt). **The environment value is in milliseconds** |
+| `RetryDelay` | `PROOFAGE_RETRY_DELAY` | `1s` | Linear backoff (delay × attempt). **The environment value is in milliseconds.** The field cannot express zero (0 means "unset"); `PROOFAGE_RETRY_DELAY=0` means no delay |
 | `HTTPClient` | | see below | |
 | `SDKTokens` | | none | `name/version` tokens of a package that wraps this SDK, sent in `X-ProofAge-Sdk` |
 | `UserAgent` | | `ProofAge-Go/<version> (Go <ver>; <os>/<arch>)` | Printable ASCII |
@@ -111,6 +111,12 @@ redirects; a 3xx is reported as `ErrUnexpectedResponse`. If your program has rep
 `Config.HTTPClient` for your own proxy, TLS settings or test double; the SDK uses it as given and never
 changes it or closes it. In that case keep its dialer's timeout below `Timeout`, and make it return
 redirects instead of following them.
+
+**js/wasm and redirects.** Under `GOOS=js` Go's `net/http` goes through the browser's `fetch`, which
+ignores `CheckRedirect` and follows redirects itself; the "no redirects" guarantee above does not hold
+there. `/v1` never redirects, so this only matters if `BaseURL` points at something that does. (The Go
+runtime's `js.fetch:redirect` request option cannot be used from the SDK: it is a request header that
+breaks every request under Node.js, where Go does not use `fetch`.)
 
 **Containers.** In a `scratch` or distroless image there are no root certificates: copy
 `/etc/ssl/certs/ca-certificates.crt` from a build stage (or use `gcr.io/distroless/static`, which has them),
@@ -198,8 +204,10 @@ tolerance from `PROOFAGE_WEBHOOK_TOLERANCE` (seconds, default 300) unless you se
 `proofage.WebhookOptions`. A zero, negative or sub-second `Tolerance` means 300 seconds and never turns the time
 check off (`Tolerance: 300` would be 300 *nanoseconds* in Go, so it is treated as the default as well).
 
-ProofAge retries a delivery your endpoint refused, and the signature has no replay protection inside the
-tolerance window: **drop a `DeliveryID` you have already processed.** Dispatch on `event.Event` first:
+ProofAge retries a delivery your endpoint refused: de-duplicate on `DeliveryID` to handle those honest
+retries. `X-ProofAge-Webhook-Delivery-Id` is **not covered by the HMAC**, and the signature alone has no replay
+protection inside the tolerance window, so against a replayed capture also de-duplicate on the signature (or a
+hash of timestamp and body) and apply status changes idempotently. Dispatch on `event.Event` first:
 `data.updated` is a document correction, not a decision.
 
 ### net/http
