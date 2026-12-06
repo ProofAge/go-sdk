@@ -73,8 +73,8 @@ CHANGELOG announced.
 
 **Announced:** the first release after 2027-02-10 raises the minimum to Go 1.25.
 
-It needs no cgo. The client cross-builds for Windows, macOS, Linux and `js/wasm` (where `net/http` goes
-through `fetch`); the [`signature`](signature) subpackage, which signs requests and verifies webhooks and
+It needs no cgo. The client cross-builds for Windows, macOS, Linux and `js/wasm` (usable where Go's `net/http`
+goes through `fetch`: browsers, Deno, Bun; not under Node.js, see below); the [`signature`](signature) subpackage, which signs requests and verifies webhooks and
 imports no `net/http`, also builds for `wasip1` and with TinyGo (checked with TinyGo 0.45.0 in CI).
 
 ## Configuration
@@ -84,7 +84,7 @@ Every empty `Config` field falls back to its environment variable, then to the d
 | Field | Environment | Default | Notes |
 |---|---|---|---|
 | `APIKey` | `PROOFAGE_API_KEY` | required | |
-| `SecretKey` | `PROOFAGE_SECRET_KEY` | required | Signs requests. Never sent and never printed: `Config`, `Client` and both `WebhookOptions` types print `***` under every fmt verb (except `%p` on a struct value, which `go vet` rejects) and in `log/slog`, and no error contains it |
+| `SecretKey` | `PROOFAGE_SECRET_KEY` | required | Signs requests. Never sent and never printed: `Config`, `Client` and both `WebhookOptions` types print `***` under every fmt verb (except `%p` on a struct value, which `go vet` rejects) and in `log/slog`, and no error contains it. A `Config` or `WebhookOptions` held in an *unexported* field of your own struct still prints the secret under `%v`/`%+v` and slog's text handler, because fmt cannot call methods on unexported fields: keep them in exported fields or print only the client |
 | `BaseURL` | `PROOFAGE_BASE_URL` | `https://api.proofage.net` | The API origin. A trailing `/v1` is stripped, so the OpenAPI `servers` entry works. A path prefix (a proxy) is allowed; the signature covers `/v1/...` only |
 | `Version` | `PROOFAGE_VERSION` | `v1` | |
 | `Timeout` | `PROOFAGE_TIMEOUT` | `30s` | Per attempt. **The environment value is in seconds** |
@@ -112,11 +112,11 @@ redirects; a 3xx is reported as `ErrUnexpectedResponse`. If your program has rep
 changes it or closes it. In that case keep its dialer's timeout below `Timeout`, and make it return
 redirects instead of following them.
 
-**js/wasm and redirects.** Under `GOOS=js` Go's `net/http` goes through the browser's `fetch`, which
-ignores `CheckRedirect` and follows redirects itself; the "no redirects" guarantee above does not hold
-there. `/v1` never redirects, so this only matters if `BaseURL` points at something that does. (The Go
-runtime's `js.fetch:redirect` request option cannot be used from the SDK: it is a request header that
-breaks every request under Node.js, where Go does not use `fetch`.)
+**js/wasm.** Under `GOOS=js` Go's `net/http` goes through `fetch` in browsers, Deno, Bun and other
+fetch-based Wasm hosts. Under **Node.js** Go turns `fetch` off (go.dev/issue/57613), so a js/wasm client
+has no real network there and every call fails with a dial error: use a native build on Node.js. Wherever
+`fetch` is used it ignores `CheckRedirect` and follows redirects itself, so the "no redirects" guarantee above
+does not hold there; `/v1` never redirects, so this only matters if `BaseURL` points at something that does.
 
 **Containers.** In a `scratch` or distroless image there are no root certificates: copy
 `/etc/ssl/certs/ca-certificates.crt` from a build stage (or use `gcr.io/distroless/static`, which has them),

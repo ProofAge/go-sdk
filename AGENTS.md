@@ -17,7 +17,7 @@ to match the API. A single object is never wrapped in `data`; the two list endpo
 `{ data: [...] }` (plus `next_cursor` on `GET /verifications`), and their structs keep that shape.
 Nullable fields are pointers (`*string`, `*time.Time`, `*int`); fields the API always sends are
 values. Timestamps are `time.Time`; date-only fields (`date_of_birth`, `issue_date`,
-`expiry_date`) stay `string` (`YYYY-MM-DD`). Free-form objects are `map[string]any`.
+`expiry_date`) stay `string` (`YYYY-MM-DD`). Free-form objects you send are `map[string]any`. Free-form values the API passes through raw (`external_metadata` in responses, and `external_metadata`, `document`, `reauth`, `duplicate_of`, `fingerprint_signals`, `manual_moderation` in `WebhookEvent`) are typed `any`: normally a `map[string]any`, but a PHP empty array arrives as `[]any`, and a missing value as nil. Assert before use: `if m, ok := ev.ManualModeration.(map[string]any); ok { … }`.
 
 ```go
 import proofage "github.com/ProofAge/go-sdk"
@@ -291,7 +291,7 @@ func hook(w http.ResponseWriter, r *http.Request) {
 - Pass the body **exactly as received**. A body that a proxy or framework re-encoded (whitespace removed, `\/` and `\uXXXX` escapes changed) is also accepted when its canonical JSON form (`JSON.stringify(JSON.parse(body))`, number literals kept as written) matches the signature.
 - A repeated `X-HMAC-Signature`, `X-Timestamp` or `X-Auth-Client` header is `INVALID_SIGNATURE`.
 - Error codes, in check order: `MISSING_SIGNATURE`, `MISSING_TIMESTAMP`, `MISSING_AUTH_CLIENT` (401); `CONFIGURATION_ERROR` (500, keys missing — checked after the three headers); `INVALID_AUTH_CLIENT`, `MISSING_TIMESTAMP` for a timestamp that is not 1 to 12 digits, `TIMESTAMP_TOO_OLD`, `INVALID_SIGNATURE` (401); `INVALID_PAYLOAD` (400, correctly signed but empty, not a JSON object or not decodable); `PAYLOAD_TOO_LARGE` (413).
-- `WebhookEvent` (its timestamps are `string`s and its loosely specified blocks `map[string]any`, so a format change on the sender's side cannot make decoding fail):
+- `WebhookEvent` (its timestamps are `string`s and its loosely specified blocks typed `any` (normally a `map[string]any`, but `[]any` or nil are possible: use a type assertion, e.g. `if m, ok := ev.ManualModeration.(map[string]any); ok { … }`), so a format change on the sender's side cannot make decoding fail):
 
 ```
 {
@@ -299,17 +299,17 @@ func hook(w http.ResponseWriter, r *http.Request) {
   "event": string,                      # "status.updated" | "data.updated"; "" = status.updated (a retry of a delivery created before the field existed)
   "status": VerificationStatus,         # on data.updated: the current status, unchanged
   "external_id": *string,
-  "external_metadata": map[string]any,
+  "external_metadata": any,
   "reason": *string,                    # a code only on resubmission_requested / declined
   "timestamp": string,
-  "document": map[string]any,           # as Verifications.Document returns it, no media; nil on a body sent before it existed, on a subscription delivery without include_document_data, and when the workspace's webhook_include_document_data is false
-  "reauth": map[string]any,             # only on a face re-verification; its document fields are all null
+  "document": any,           # as Verifications.Document returns it, no media; nil on a body sent before it existed, on a subscription delivery without include_document_data, and when the workspace's webhook_include_document_data is false
+  "reauth": any,             # only on a face re-verification; its document fields are all null
   "changed_fields": []string,           # only on data.updated: names of what the correction changed (document.fields keys, or type, issuing_country, issuing_subdivision), no values
   "duplicate_detected": bool,           # the three duplicate_* keys appear together
   "duplicate_count": int,
-  "duplicate_of": map[string]any,       # { verification_id, external_id }
-  "fingerprint_signals": map[string]any, # nil on a subscription delivery without include_document_data, and when webhook_include_document_data is false
-  "manual_moderation": map[string]any,  # after a console approve/decline: action, reason, source, performed_by (nil without document data), source_status, source_reason
+  "duplicate_of": any,       # { verification_id, external_id }
+  "fingerprint_signals": any, # nil on a subscription delivery without include_document_data, and when webhook_include_document_data is false
+  "manual_moderation": any,  # after a console approve/decline: action, reason, source, performed_by (nil without document data), source_status, source_reason
   DeliveryID: string                    # from X-ProofAge-Webhook-Delivery-Id, not part of the body
   Raw: []byte                           # the body as received
 }
@@ -334,7 +334,7 @@ part of the signature.
 ## Runtimes
 
 No cgo; no dependency outside the standard library. The client cross-builds for `windows`, `darwin`, `linux`
-and `js/wasm` (where `net/http` goes through `fetch`); the `signature` subpackage also builds for `wasip1` and
+and `js/wasm` (usable only where Go's `net/http` goes through `fetch`: browsers, Deno, Bun and other fetch-based Wasm hosts; under Node.js Go disables `fetch` and the client has no network, so use a native build there; redirects are followed wherever `fetch` is used); the `signature` subpackage also builds for `wasip1` and
 TinyGo. In a `scratch` or distroless image add CA certificates (`/etc/ssl/certs/ca-certificates.crt`) or HTTPS
 fails. HMAC-SHA256 and SHA-256 are FIPS 140-3 approved, so Go's `GODEBUG=fips140=on` mode works.
 
