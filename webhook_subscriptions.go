@@ -56,5 +56,8 @@ func (s *WebhookSubscriptionsService) Delete(ctx context.Context, id string) err
 	if id == "" {
 		return &ConfigError{Field: "id", Message: "the subscription ID is required"}
 	}
+	if isDotSegment(id) {
+		return &ConfigError{Field: "id", Message: "the subscription ID must not be a . or .. path segment"}
+	}
 	return s.c.do(ctx, "DELETE", "webhook-subscriptions/"+url.PathEscape(id), nil, nil, nil, requestOptions{})
 }

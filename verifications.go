@@ -26,6 +26,9 @@ func verificationPath(id string) (string, error) {
 	if id == "" {
 		return "", &ConfigError{Field: "id", Message: "the verification ID is required"}
 	}
+	if isDotSegment(id) {
+		return "", &ConfigError{Field: "id", Message: "the verification ID must not be a . or .. path segment"}
+	}
 	return "verifications/" + url.PathEscape(id), nil
 }
 
@@ -264,6 +267,9 @@ func (s *VerificationsService) DownloadMedia(ctx context.Context, id, mediaID st
 	}
 	if mediaID == "" {
 		return nil, &ConfigError{Field: "mediaID", Message: "the media ID is required"}
+	}
+	if isDotSegment(mediaID) {
+		return nil, &ConfigError{Field: "mediaID", Message: "the media ID must not be a . or .. path segment"}
 	}
 	return s.c.download(ctx, p+"/media/"+url.PathEscape(mediaID))
 }

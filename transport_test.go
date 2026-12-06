@@ -888,3 +888,76 @@ func TestDownloadNeverRetriesAStatusButResendsOnSkew(t *testing.T) {
 		t.Fatalf("accept %q", seen[0].Header.Get("Accept"))
 	}
 }
+
+func TestDoRefusesEndpointsThatWouldSignOtherThanTheySend(t *testing.T) {
+	c, tr, _ := testClient(t, respond(200, `{}`))
+	for _, ep := range []string{"verifications#frag", "verifications?b=2&a=1", "verifications/../submit", "a/./b", "a/%2e%2E/b", "..", "a b", "a\\b", "x\n"} {
+		err := c.Do(context.Background(), "GET", ep, nil, nil, nil)
+		var ce *ConfigError
+		if !errors.As(err, &ce) {
+			t.Errorf("%q: %v", ep, err)
+		}
+	}
+	if len(tr.Seen()) != 0 {
+		t.Fatal("a request was sent")
+	}
+	if err := c.Do(context.Background(), "GET", "/a/b..c/.hidden/%2Fx", nil, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestDotSegmentIDsAreRefused(t *testing.T) {
+	c, tr, _ := testClient(t, respond(200, `{}`))
+	ctx := context.Background()
+	for _, id := range []string{".", "..", "%2e%2E"} {
+		_, e1 := c.Verifications.Get(ctx, id)
+		e2 := c.Verifications.Submit(ctx, id)
+		_, e3 := c.Verifications.DownloadMedia(ctx, vid, id)
+		e4 := c.WebhookSubscriptions.Delete(ctx, id)
+		for _, e := range []error{e1, e2, e3, e4} {
+			var ce *ConfigError
+			if !errors.As(e, &ce) {
+				t.Errorf("%q: %v", id, e)
+			}
+		}
+	}
+	if len(tr.Seen()) != 0 {
+		t.Fatal("a request was sent")
+	}
+}
+
+func TestVersionIsValidated(t *testing.T) {
+	for _, v := range []string{"v 1", "v1/x", "v1?x", ".", "..", "vé", "v1#"} {
+		if _, err := NewClient(Config{APIKey: "a", SecretKey: "b", Version: v}); err == nil {
+			t.Errorf("%q accepted", v)
+		}
+	}
+	for _, v := range []string{"v1", "v2.1", "2026-01_beta"} {
+		if _, err := NewClient(Config{APIKey: "a", SecretKey: "b", Version: v}); err != nil {
+			t.Errorf("%q: %v", v, err)
+		}
+	}
+}
+
+func TestDeterministicFailuresAreNotRetried(t *testing.T) {
+	// A request that cannot be built.
+	c, tr, ft := testClient(t, respond(200, `{}`))
+	err := c.Do(context.Background(), "BAD METHOD", "x", nil, nil, nil)
+	var te *TransportError
+	if !errors.As(err, &te) || len(tr.Seen()) != 0 || len(ft.Sleeps()) != 0 {
+		t.Fatalf("%v seen=%d sleeps=%v", err, len(tr.Seen()), ft.Sleeps())
+	}
+	// An answer over the size cap.
+	huge := step{fn: func(r *http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(io.LimitReader(zeroReader{}, maxResponseBytes+10)), Request: r}, nil
+	}}
+	c, tr, ft = testClient(t, huge)
+	_, err = c.Verifications.Get(context.Background(), vid)
+	if !errors.As(err, &te) || len(tr.Seen()) != 1 || len(ft.Sleeps()) != 0 {
+		t.Fatalf("%v seen=%d sleeps=%v", err, len(tr.Seen()), ft.Sleeps())
+	}
+}
+
+type zeroReader struct{}
+
+func (zeroReader) Read(p []byte) (int, error) { clear(p); return len(p), nil }

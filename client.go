@@ -163,8 +163,14 @@ func NewClient(cfg Config) (*Client, error) {
 		return nil, &ConfigError{Field: "SecretKey", Message: "the secret key is required: set PROOFAGE_SECRET_KEY or Config.SecretKey"}
 	}
 	version := strings.Trim(firstNonEmpty(cfg.Version, os.Getenv("PROOFAGE_VERSION"), defaultVersion), "/")
-	if version == "" {
-		return nil, &ConfigError{Field: "Version", Message: "must not be empty"}
+	if version == "" || isDotSegment(version) {
+		return nil, &ConfigError{Field: "Version", Message: "must be a path segment such as v1"}
+	}
+	for i := 0; i < len(version); i++ {
+		ch := version[i]
+		if !(ch >= 'A' && ch <= 'Z' || ch >= 'a' && ch <= 'z' || ch >= '0' && ch <= '9' || ch == '.' || ch == '_' || ch == '-') {
+			return nil, &ConfigError{Field: "Version", Message: "may contain only letters, digits, '.', '_' and '-'"}
+		}
 	}
 	baseURL, err := normalizeBaseURL(firstNonEmpty(cfg.BaseURL, os.Getenv("PROOFAGE_BASE_URL"), defaultBaseURL), version)
 	if err != nil {

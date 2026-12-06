@@ -222,6 +222,13 @@ func neverSent(err error) bool {
 	return errors.As(err, &op) && op.Op == "dial"
 }
 
+// permanentError marks a failure that a repeat cannot cure (a request that cannot be built,
+// an answer over the size cap): it is returned at once, without a backoff or another attempt.
+type permanentError struct{ err error }
+
+func (e *permanentError) Error() string { return e.err.Error() }
+func (e *permanentError) Unwrap() error { return e.err }
+
 type response struct {
 	status int
 	header http.Header
@@ -234,7 +241,7 @@ func (c *core) attempt(ctx context.Context, cl *call, ts string) (*response, err
 	defer cancel()
 	req, err := c.newRequest(actx, cl, ts)
 	if err != nil {
-		return nil, err
+		return nil, &permanentError{err}
 	}
 	resp, err := c.hc.Do(req)
 	if err != nil {
@@ -246,7 +253,7 @@ func (c *core) attempt(ctx context.Context, cl *call, ts string) (*response, err
 		return nil, err
 	}
 	if len(body) > maxResponseBytes {
-		return nil, errors.New("response body is larger than 32 MiB")
+		return nil, &permanentError{errors.New("response body is larger than 32 MiB")}
 	}
 	return &response{status: resp.StatusCode, header: resp.Header, body: body}, nil
 }
@@ -319,6 +326,10 @@ func (c *core) send(ctx context.Context, cl *call) (*response, error) {
 		if err != nil {
 			if ctx.Err() != nil {
 				return nil, c.ctxError(ctx, cl, err)
+			}
+			var perm *permanentError
+			if errors.As(err, &perm) {
+				return nil, &TransportError{Method: method, Path: c.path(cl), Err: perm.err}
 			}
 			if (idempotent || neverSent(err)) && !isLast {
 				if serr := c.sleep(ctx, backoff); serr != nil {
@@ -510,13 +521,17 @@ func (c *Client) Do(ctx context.Context, method, endpoint string, query map[stri
 }
 
 func (c *core) do(ctx context.Context, method, endpoint string, query map[string]string, body any, out any, o requestOptions) error {
+	endpoint = strings.TrimLeft(endpoint, "/")
+	if err := checkEndpoint(endpoint); err != nil {
+		return err
+	}
 	raw, err := encodeBody(body)
 	if err != nil {
 		return err
 	}
 	cl := &call{
 		method:   method,
-		endpoint: strings.TrimLeft(endpoint, "/"),
+		endpoint: endpoint,
 		query:    signature.QueryString(query),
 		body:     raw,
 		accept:   "application/json",
@@ -602,3 +617,30 @@ func encodeBody(body any) ([]byte, error) {
 }
 
 func decodeJSON(data []byte, v any) error { return json.Unmarshal(data, v) }
+
+// checkEndpoint refuses an endpoint that would sign something other than what is sent: a
+// query or fragment (pass the query separately, where it is normalised and signed), a
+// backslash, a control character, or a dot segment ("." or "..", also percent-encoded),
+// which a server or proxy would resolve to another path.
+func checkEndpoint(endpoint string) error {
+	if strings.ContainsAny(endpoint, "?#\\") {
+		return &ConfigError{Field: "endpoint", Message: "must not contain ?, # or a backslash: pass the query as the query argument"}
+	}
+	for i := 0; i < len(endpoint); i++ {
+		if endpoint[i] < 0x21 || endpoint[i] == 0x7F {
+			return &ConfigError{Field: "endpoint", Message: "must not contain spaces or control characters: escape each path segment"}
+		}
+	}
+	for _, seg := range strings.Split(endpoint, "/") {
+		if isDotSegment(seg) {
+			return &ConfigError{Field: "endpoint", Message: "must not contain a . or .. path segment"}
+		}
+	}
+	return nil
+}
+
+// isDotSegment reports whether a path segment is "." or "..", plain or percent-encoded.
+func isDotSegment(seg string) bool {
+	seg = strings.ReplaceAll(strings.ReplaceAll(seg, "%2e", "."), "%2E", ".")
+	return seg == "." || seg == ".."
+}
