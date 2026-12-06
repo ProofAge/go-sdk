@@ -75,7 +75,7 @@ CHANGELOG announced.
 
 It needs no cgo. The client cross-builds for Windows, macOS, Linux and `js/wasm` (where `net/http` goes
 through `fetch`); the [`signature`](signature) subpackage, which signs requests and verifies webhooks and
-imports no `net/http`, also builds for `wasip1`.
+imports no `net/http`, also builds for `wasip1` and with TinyGo (checked with TinyGo 0.45.0 in CI).
 
 ## Configuration
 

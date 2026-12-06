@@ -99,6 +99,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: acifani/setup-tinygo@v2
         with:
-          tinygo-version: "0.39.0"
-      - name: signature builds for wasip1 with TinyGo
-        run: tinygo build -target=wasip1 -o signature.wasm ./signature
+          tinygo-version: "0.45.0"
+      - name: the signature package builds for wasip1 with TinyGo
+        run: tinygo build -target=wasip1 -o signature.wasm ./internal/tinygocheck
