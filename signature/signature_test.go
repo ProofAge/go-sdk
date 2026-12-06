@@ -89,18 +89,35 @@ func TestCanonicalizeJSONRules(t *testing.T) {
 	}
 }
 
+func TestCanonicalizeJSONNestedStructure(t *testing.T) {
+	in := ` {"a" : [ {"b":[1, [2,{}], []]} , "x" ], "c":{"d":{"e":[ ]}} , "f":null} `
+	want := `{"a":[{"b":[1,[2,{}],[]]},"x"],"c":{"d":{"e":[]}},"f":null}`
+	if got, ok := signature.CanonicalizeJSON([]byte(in)); !ok || got != want {
+		t.Fatalf("got %q ok=%v", got, ok)
+	}
+}
+
 func TestCanonicalizeJSONRejectsInvalid(t *testing.T) {
 	for _, in := range []string{
 		"", " ", "{", "[1,]", `{"a":1,}`, `{"a"}`, `{a:1}`, "01", "1.", "-", "+1", ".5", "1e", "tru", "nul",
-		`"abc`, "\"a\nb\"", `"\x"`, `"\u12"`, `"\u12G4"`, "{} {}", "[1] x", "\xff", "\"\xc3\"", `'a'`,
+		`"abc`, "\"a\nb\"", `"\x"`, `"\u12"`, `"\u12G4"`, "{} {}", "[1] x", `{"a":[1}`, `[{"a":1]`, `{"a":1]`, `[1}`, `{"a" 1}`, `{"a":}`, `[,1]`, `{,}`, "\xff", "\"\xc3\"", `'a'`,
 	} {
 		if got, ok := signature.CanonicalizeJSON([]byte(in)); ok {
 			t.Errorf("%q accepted as %q", in, got)
 		}
 	}
-	deep := strings.Repeat("[", 20000) + strings.Repeat("]", 20000)
-	if _, ok := signature.CanonicalizeJSON([]byte(deep)); ok {
-		t.Error("absurdly deep document accepted")
+	for _, depth := range []int{65, 1000, 20000} {
+		deep := strings.Repeat("[", depth) + strings.Repeat("]", depth)
+		if _, ok := signature.CanonicalizeJSON([]byte(deep)); ok {
+			t.Errorf("a document nested %d deep was accepted", depth)
+		}
+		deepObj := strings.Repeat(`{"a":`, depth) + "1" + strings.Repeat("}", depth)
+		if _, ok := signature.CanonicalizeJSON([]byte(deepObj)); ok {
+			t.Errorf("an object nested %d deep was accepted", depth)
+		}
+	}
+	if _, ok := signature.CanonicalizeJSON([]byte(strings.Repeat("[", 64) + strings.Repeat("]", 64))); !ok {
+		t.Error("64 levels must be accepted")
 	}
 }
 

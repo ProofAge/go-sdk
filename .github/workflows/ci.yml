@@ -100,5 +100,15 @@ jobs:
       - uses: acifani/setup-tinygo@v2
         with:
           tinygo-version: "0.45.0"
-      - name: the signature package builds for wasip1 with TinyGo
-        run: tinygo build -target=wasip1 -o signature.wasm ./internal/tinygocheck
+      - name: tests of the signature package under TinyGo (default stack size)
+        run: tinygo test ./signature/
+      - name: build the check program for wasip1
+        run: tinygo build -target=wasip1 -o tc.wasm ./internal/tinygocheck
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - name: run it, including the 20000-deep body that must be refused
+        run: |
+          go install github.com/tetratelabs/wazero/cmd/wazero@latest
+          "$(go env GOPATH)/bin/wazero" run tc.wasm

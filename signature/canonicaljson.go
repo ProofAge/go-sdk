@@ -6,8 +6,6 @@ import (
 	"unicode/utf8"
 )
 
-const maxJSONDepth = 10000
-
 // CanonicalizeJSON re-encodes a JSON document the way JSON.stringify(JSON.parse(x))
 // does, which is what the webhook sender's canonical form comes to (PHP's
 // JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE, except for U+2028 and U+2029):
@@ -19,22 +17,61 @@ const maxJSONDepth = 10000
 //     (slash, non-ASCII, U+2028) as raw UTF-8; a lone surrogate escape stays escaped;
 //   - numbers, true, false and null are copied as written.
 //
-// It returns ok == false when the input is not valid JSON or not valid UTF-8.
+// It returns ok == false when the input is not valid JSON, not valid UTF-8, or nested
+// deeper than 64 levels (real payloads are under 6). The scanner is iterative, with an
+// explicit stack, because it runs on unauthenticated input before the signature is known
+// good and must not exhaust the stack of a small runtime such as TinyGo.
 func CanonicalizeJSON(doc []byte) (canonical string, ok bool) {
 	if !utf8.Valid(doc) {
 		return "", false
 	}
 	p := &jsonScanner{src: doc}
+	var stack []byte // '{' or '[' of each open container
 	p.skipSpace()
-	if !p.value(0) {
-		return "", false
+	for {
+		opened, ok := p.value(&stack)
+		if !ok {
+			return "", false
+		}
+		if opened {
+			continue
+		}
+		// A value is complete: close containers and move to the next member.
+		for {
+			if len(stack) == 0 {
+				p.skipSpace()
+				if p.pos != len(p.src) {
+					return "", false
+				}
+				return p.out.String(), true
+			}
+			p.skipSpace()
+			if p.pos >= len(p.src) {
+				return "", false
+			}
+			top := stack[len(stack)-1]
+			c := p.src[p.pos]
+			if c == ',' {
+				p.pos++
+				p.out.WriteByte(',')
+				p.skipSpace()
+				if top == '{' && !p.key() {
+					return "", false
+				}
+				break
+			}
+			if (top == '{' && c == '}') || (top == '[' && c == ']') {
+				p.pos++
+				p.out.WriteByte(c)
+				stack = stack[:len(stack)-1]
+				continue
+			}
+			return "", false
+		}
 	}
-	p.skipSpace()
-	if p.pos != len(p.src) {
-		return "", false
-	}
-	return p.out.String(), true
 }
+
+const maxJSONDepth = 64
 
 type jsonScanner struct {
 	src []byte
@@ -53,27 +90,62 @@ func (p *jsonScanner) skipSpace() {
 	}
 }
 
-func (p *jsonScanner) value(depth int) bool {
-	if depth > maxJSONDepth || p.pos >= len(p.src) {
+// key reads an object key and its colon, then the space before the member's value.
+func (p *jsonScanner) key() bool {
+	if p.pos >= len(p.src) || p.src[p.pos] != '"' || !p.str() {
 		return false
 	}
-	switch c := p.src[p.pos]; {
-	case c == '{':
-		return p.object(depth)
-	case c == '[':
-		return p.array(depth)
-	case c == '"':
-		return p.str()
-	case c == '-' || c >= '0' && c <= '9':
-		return p.number()
-	case c == 't':
-		return p.literal("true")
-	case c == 'f':
-		return p.literal("false")
-	case c == 'n':
-		return p.literal("null")
+	p.skipSpace()
+	if p.pos >= len(p.src) || p.src[p.pos] != ':' {
+		return false
 	}
-	return false
+	p.pos++
+	p.out.WriteByte(':')
+	p.skipSpace()
+	return true
+}
+
+// value reads one value. A scalar or an empty container is complete (opened is false); a
+// non-empty container is pushed on the stack, its opener written and, for an object, its
+// first key read, so the caller reads the first member's value next (opened is true).
+func (p *jsonScanner) value(stack *[]byte) (opened, ok bool) {
+	if p.pos >= len(p.src) {
+		return false, false
+	}
+	switch c := p.src[p.pos]; {
+	case c == '{' || c == '[':
+		closer := byte('}')
+		if c == '[' {
+			closer = ']'
+		}
+		if len(*stack) >= maxJSONDepth {
+			return false, false
+		}
+		p.pos++
+		p.out.WriteByte(c)
+		p.skipSpace()
+		if p.pos < len(p.src) && p.src[p.pos] == closer {
+			p.pos++
+			p.out.WriteByte(closer)
+			return false, true
+		}
+		*stack = append(*stack, c)
+		if c == '{' && !p.key() {
+			return false, false
+		}
+		return true, true
+	case c == '"':
+		return false, p.str()
+	case c == '-' || c >= '0' && c <= '9':
+		return false, p.number()
+	case c == 't':
+		return false, p.literal("true")
+	case c == 'f':
+		return false, p.literal("false")
+	case c == 'n':
+		return false, p.literal("null")
+	}
+	return false, false
 }
 
 func (p *jsonScanner) literal(word string) bool {
@@ -84,80 +156,6 @@ func (p *jsonScanner) literal(word string) bool {
 	p.pos += len(word)
 	p.out.WriteString(word)
 	return true
-}
-
-func (p *jsonScanner) object(depth int) bool {
-	p.pos++ // {
-	p.out.WriteByte('{')
-	p.skipSpace()
-	if p.pos < len(p.src) && p.src[p.pos] == '}' {
-		p.pos++
-		p.out.WriteByte('}')
-		return true
-	}
-	for {
-		p.skipSpace()
-		if p.pos >= len(p.src) || p.src[p.pos] != '"' || !p.str() {
-			return false
-		}
-		p.skipSpace()
-		if p.pos >= len(p.src) || p.src[p.pos] != ':' {
-			return false
-		}
-		p.pos++
-		p.out.WriteByte(':')
-		p.skipSpace()
-		if !p.value(depth + 1) {
-			return false
-		}
-		p.skipSpace()
-		if p.pos >= len(p.src) {
-			return false
-		}
-		switch p.src[p.pos] {
-		case ',':
-			p.pos++
-			p.out.WriteByte(',')
-		case '}':
-			p.pos++
-			p.out.WriteByte('}')
-			return true
-		default:
-			return false
-		}
-	}
-}
-
-func (p *jsonScanner) array(depth int) bool {
-	p.pos++ // [
-	p.out.WriteByte('[')
-	p.skipSpace()
-	if p.pos < len(p.src) && p.src[p.pos] == ']' {
-		p.pos++
-		p.out.WriteByte(']')
-		return true
-	}
-	for {
-		p.skipSpace()
-		if !p.value(depth + 1) {
-			return false
-		}
-		p.skipSpace()
-		if p.pos >= len(p.src) {
-			return false
-		}
-		switch p.src[p.pos] {
-		case ',':
-			p.pos++
-			p.out.WriteByte(',')
-		case ']':
-			p.pos++
-			p.out.WriteByte(']')
-			return true
-		default:
-			return false
-		}
-	}
 }
 
 // number copies a JSON number as written, after checking the JSON grammar.
