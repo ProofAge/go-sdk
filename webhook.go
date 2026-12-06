@@ -3,7 +3,9 @@ package proofage
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"os"
 	"strconv"
@@ -66,6 +68,33 @@ type WebhookOptions struct {
 	Now func() time.Time
 	// MaxBodyBytes refuses a larger body before any hashing; default 1 MiB.
 	MaxBodyBytes int64
+}
+
+// String shows the first 8 characters of the API key; the secret key is never shown.
+func (o WebhookOptions) String() string {
+	return describeWebhookOptions(o.APIKey, o.SecretKey, o.Tolerance, o.MaxBodyBytes)
+}
+
+// GoString is String.
+func (o WebhookOptions) GoString() string { return o.String() }
+
+// Format prints String for every verb, so no fmt verb prints the secret key.
+func (o WebhookOptions) Format(f fmt.State, _ rune) { _, _ = f.Write([]byte(o.String())) }
+
+// LogValue keeps the secret key out of structured logs (log/slog).
+func (o WebhookOptions) LogValue() slog.Value { return slog.StringValue(o.String()) }
+
+func describeWebhookOptions(apiKey, secretKey string, tolerance time.Duration, maxBody int64) string {
+	secret := ""
+	if secretKey != "" {
+		secret = "***"
+	}
+	prefix := apiKey
+	if len(prefix) > 8 {
+		prefix = prefix[:8] + "..."
+	}
+	return "proofage.WebhookOptions{APIKey: " + prefix + ", SecretKey: " + secret + ", Tolerance: " + tolerance.String() +
+		", MaxBodyBytes: " + strconv.FormatInt(maxBody, 10) + "}"
 }
 
 func (o WebhookOptions) resolve() WebhookOptions {

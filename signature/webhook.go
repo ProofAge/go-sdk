@@ -3,6 +3,7 @@ package signature
 import (
 	"crypto/hmac"
 	"crypto/subtle"
+	"fmt"
 	"strconv"
 	"time"
 )
@@ -55,6 +56,25 @@ type WebhookOptions struct {
 	// Now returns the current time; the default is time.Now.
 	Now func() time.Time
 }
+
+// String shows the first 8 characters of the API key; the secret key is never shown.
+func (o WebhookOptions) String() string {
+	secret := ""
+	if o.SecretKey != "" {
+		secret = "***"
+	}
+	prefix := o.APIKey
+	if len(prefix) > 8 {
+		prefix = prefix[:8] + "..."
+	}
+	return "signature.WebhookOptions{APIKey: " + prefix + ", SecretKey: " + secret + ", Tolerance: " + o.Tolerance.String() + "}"
+}
+
+// GoString is String.
+func (o WebhookOptions) GoString() string { return o.String() }
+
+// Format prints String for every verb, so no fmt verb prints the secret key.
+func (o WebhookOptions) Format(f fmt.State, _ rune) { _, _ = f.Write([]byte(o.String())) }
 
 // SignWebhook returns the signature ProofAge sends for a webhook body: the hex
 // HMAC-SHA256 of "{timestamp}.{body}". It is meant for tests and mock senders.

@@ -2,6 +2,8 @@ package proofage
 
 import (
 	"context"
+	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/url"
@@ -74,6 +76,13 @@ func (c Config) String() string {
 // GoString is String, so %#v does not print the secret key either.
 func (c Config) GoString() string { return c.String() }
 
+// Format prints String for every verb: fmt calls String only for %v %s %x %X %q, and
+// would print the fields (the secret key included) for %d, %t, %c and the rest.
+func (c Config) Format(f fmt.State, _ rune) { _, _ = f.Write([]byte(c.String())) }
+
+// LogValue keeps the secret key out of structured logs (log/slog).
+func (c Config) LogValue() slog.Value { return slog.StringValue(c.String()) }
+
 func describe(baseURL, version, apiKey, secretKey string) string {
 	secret := ""
 	if secretKey != "" {
@@ -134,6 +143,12 @@ func (c *Client) String() string {
 
 // GoString is String, so %#v does not print the secret key either.
 func (c *Client) GoString() string { return c.String() }
+
+// Format prints String for every verb, on a Client and on a *Client.
+func (c Client) Format(f fmt.State, _ rune) { _, _ = f.Write([]byte((&c).String())) }
+
+// LogValue keeps the keys out of structured logs (log/slog).
+func (c *Client) LogValue() slog.Value { return slog.StringValue(c.String()) }
 
 // NewClient validates the configuration and returns a client. Missing keys, an invalid
 // base URL, a bad SDKTokens entry or UserAgent, and unparseable environment numbers

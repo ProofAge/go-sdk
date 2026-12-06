@@ -1,11 +1,14 @@
 package proofage
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -156,13 +159,32 @@ func TestSecretKeyNeverPrints(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	subjects := []any{c, *c, cfg, &cfg}
+	wo := WebhookOptions{APIKey: testAPIKey, SecretKey: testSecretKey}
+	so := signature.WebhookOptions{APIKey: testAPIKey, SecretKey: testSecretKey}
+	subjects := []any{c, *c, cfg, &cfg, wo, &wo, so, &so}
+	verbs := []string{"%v", "%+v", "%#v", "%s", "%q", "%x", "%X", "%d", "%t", "%c", "%U", "%e", "%f", "%g", "%o", "%b", "%p", "%T", "%10v", "%-12s", "%08d"}
 	for _, s := range subjects {
-		for _, verb := range []string{"%v", "%+v", "%#v", "%s", "%q"} {
+		for _, verb := range verbs {
+			// fmt prints a struct value under %p through its own error path, which skips every
+			// method (Formatter included); `go vet` rejects it. Pointers are safe.
+			if verb == "%p" && reflect.TypeOf(s).Kind() != reflect.Pointer {
+				continue
+			}
 			out := fmt.Sprintf(verb, s)
+			if verb == "%x" || verb == "%X" {
+				// a hex dump of the printed text is fine; the secret's own bytes are not
+				if strings.Contains(strings.ToLower(out), fmt.Sprintf("%x", testSecretKey)) {
+					t.Errorf("%s of %T leaks the secret", verb, s)
+				}
+			}
 			if strings.Contains(out, testSecretKey) || strings.Contains(out, "TOPSECRET") {
 				t.Errorf("%s of %T leaks the secret: %s", verb, s, out)
 			}
+		}
+		var buf bytes.Buffer
+		slog.New(slog.NewJSONHandler(&buf, nil)).Info("x", "v", s, slog.Any("w", s))
+		if strings.Contains(buf.String(), "TOPSECRET") {
+			t.Errorf("slog of %T leaks the secret: %s", s, buf.String())
 		}
 	}
 	if s := c.String(); !strings.Contains(s, "pk_test_") || strings.Contains(s, testAPIKey) || !strings.Contains(s, "***") {

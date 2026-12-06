@@ -29,7 +29,7 @@ func TestPackageImportsNoNetPackages(t *testing.T) {
 		}
 		for _, imp := range parsed.Imports {
 			path, _ := strconv.Unquote(imp.Path.Value)
-			if strings.HasPrefix(path, "net") || strings.HasPrefix(path, "encoding/json") || path == "fmt" || path == "os" {
+			if strings.HasPrefix(path, "net") || strings.HasPrefix(path, "encoding/json") || path == "os" {
 				t.Errorf("%s imports %q", f, path)
 			}
 		}
