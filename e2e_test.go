@@ -522,3 +522,23 @@ func TestE2EGoResendsAKeyedRequestOnADroppedKeepAliveConnection(t *testing.T) {
 		t.Fatal("the SDK's resend after REPLAYED_REQUEST must sign anew")
 	}
 }
+
+func TestE2EDoSignsExactlyWhatIsSentForEscapedEndpoints(t *testing.T) {
+	s := newStandin(t)
+	c := clientFor(t, s)
+	for _, ep := range []string{"x/a%7Cb", "x/caf%C3%A9", "x/a%2Fb", "x/a,b;c=d:e@f"} {
+		err := c.Do(context.Background(), "GET", ep, nil, nil, nil)
+		var apiErr *proofage.APIError
+		if !errors.As(err, &apiErr) || apiErr.StatusCode != 404 {
+			t.Fatalf("%s: %v", ep, err) // 404 NOT_FOUND, not a signature refusal
+		}
+	}
+	for _, e := range s.Log() {
+		if e.Verdict != "accepted" {
+			t.Errorf("%s: %s", e.RequestURI, e.Verdict)
+		}
+	}
+	if got := s.Log()[0].RequestURI; got != "/v1/x/a%7Cb" {
+		t.Fatalf("%s", got)
+	}
+}

@@ -10,6 +10,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -521,6 +522,9 @@ func (c *Client) Do(ctx context.Context, method, endpoint string, query map[stri
 }
 
 func (c *core) do(ctx context.Context, method, endpoint string, query map[string]string, body any, out any, o requestOptions) error {
+	if strings.TrimSpace(method) == "" {
+		return &ConfigError{Field: "method", Message: "the HTTP method is required"}
+	}
 	endpoint = strings.TrimLeft(endpoint, "/")
 	if err := checkEndpoint(endpoint); err != nil {
 		return err
@@ -635,6 +639,13 @@ func checkEndpoint(endpoint string) error {
 		if isDotSegment(seg) {
 			return &ConfigError{Field: "endpoint", Message: "must not contain a . or .. path segment"}
 		}
+	}
+	// net/http re-encodes characters such as | " < > ^ { } ` and non-ASCII letters, so the
+	// bytes sent would differ from the bytes signed. Refuse unless the endpoint is exactly
+	// the form net/http sends.
+	u, err := url.Parse("http://host/" + endpoint)
+	if err != nil || u.EscapedPath() != "/"+endpoint {
+		return &ConfigError{Field: "endpoint", Message: "is not in escaped path form: percent-encode each path segment (for example with url.PathEscape)"}
 	}
 	return nil
 }

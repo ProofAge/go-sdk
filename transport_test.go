@@ -961,3 +961,24 @@ func TestDeterministicFailuresAreNotRetried(t *testing.T) {
 type zeroReader struct{}
 
 func (zeroReader) Read(p []byte) (int, error) { clear(p); return len(p), nil }
+
+func TestDoRefusesEndpointsNetHTTPWouldReencode(t *testing.T) {
+	c, tr, _ := testClient(t, respond(200, `{}`))
+	for _, ep := range []string{"a|b", "café", `a"b`, "a<b", "a>b", "a^b", "a`b", "a{b", "a}b", "a%zz", "a%"} {
+		var ce *ConfigError
+		if err := c.Do(context.Background(), "GET", ep, nil, nil, nil); !errors.As(err, &ce) {
+			t.Errorf("%q: %v", ep, err)
+		}
+	}
+	if err := c.Do(context.Background(), "", "x", nil, nil, nil); err == nil {
+		t.Error("an empty method was accepted")
+	}
+	if len(tr.Seen()) != 0 {
+		t.Fatal("a request was sent")
+	}
+	for _, ep := range []string{"a%7Cb", "caf%C3%A9", "a%2Fb/c:d@e", "x,y;z=1&w+v"} {
+		if err := c.Do(context.Background(), "GET", ep, nil, nil, nil); err != nil {
+			t.Errorf("%q: %v", ep, err)
+		}
+	}
+}
