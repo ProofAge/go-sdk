@@ -277,7 +277,7 @@ func TestE2EControlTamperedRequestsAreRefused(t *testing.T) {
 	})
 
 	// A wrong secret and a wrong API key are refused too.
-	bad, _ := proofage.NewClient(proofage.Config{APIKey: standin.APIKey, SecretKey: "sk_wrong", BaseURL: s.URL, RetryAttempts: 1})
+	bad, _ := proofage.NewClient(proofage.Config{APIKey: standin.APIKey, SecretKey: "sk_wrong_secret_key", BaseURL: s.URL, RetryAttempts: 1})
 	if _, err := bad.Workspace.Get(ctx); !errors.Is(err, proofage.ErrAuthentication) {
 		t.Fatalf("%v", err)
 	}

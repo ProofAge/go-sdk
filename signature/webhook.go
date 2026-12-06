@@ -77,7 +77,8 @@ func (o WebhookOptions) GoString() string { return o.String() }
 func (o WebhookOptions) Format(f fmt.State, _ rune) { _, _ = f.Write([]byte(o.String())) }
 
 // SignWebhook returns the signature ProofAge sends for a webhook body: the hex
-// HMAC-SHA256 of "{timestamp}.{body}". It is meant for tests and mock senders.
+// HMAC-SHA256 of "{timestamp}.{body}". It is meant for tests and mock senders. It panics in
+// Go's FIPS 140-only mode (GODEBUG=fips140=only) when secret is shorter than 14 bytes.
 func SignWebhook(rawBody []byte, secret string, timestamp int64) string {
 	return HMACHex(secret, []byte(strconv.FormatInt(timestamp, 10)+"."+string(rawBody)))
 }
@@ -91,7 +92,12 @@ func SignWebhook(rawBody []byte, secret string, timestamp int64) string {
 // within the tolerance; then the signature over "{timestamp}.{body}", first for the
 // raw body and then for its canonical JSON re-encoding (a body a proxy or framework
 // re-encoded still verifies).
-func VerifyWebhook(rawBody []byte, sig, timestamp, authClient string, opts WebhookOptions) error {
+func VerifyWebhook(rawBody []byte, sig, timestamp, authClient string, opts WebhookOptions) (err error) {
+	defer func() {
+		if recover() != nil {
+			err = webhookErr(CodeConfiguration, "the secret key cannot be used (FIPS 140-only mode needs at least 14 bytes)", 500)
+		}
+	}()
 	if sig == "" {
 		return webhookErr(CodeMissingSignature, "X-HMAC-Signature header is required", 401)
 	}
@@ -103,6 +109,9 @@ func VerifyWebhook(rawBody []byte, sig, timestamp, authClient string, opts Webho
 	}
 	if opts.APIKey == "" || opts.SecretKey == "" {
 		return webhookErr(CodeConfiguration, "webhook verification needs both the API key and the secret key", 500)
+	}
+	if !KeyUsable(opts.SecretKey) {
+		return webhookErr(CodeConfiguration, "the secret key cannot be used (FIPS 140-only mode needs at least 14 bytes)", 500)
 	}
 	if subtle.ConstantTimeCompare([]byte(authClient), []byte(opts.APIKey)) != 1 {
 		return webhookErr(CodeInvalidAuthClient, "X-Auth-Client header is invalid", 401)

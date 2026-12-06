@@ -28,7 +28,7 @@ func clearEnv(t *testing.T) {
 func TestNewClientFromEnvironment(t *testing.T) {
 	clearEnv(t)
 	t.Setenv("PROOFAGE_API_KEY", "pk_env")
-	t.Setenv("PROOFAGE_SECRET_KEY", "sk_env")
+	t.Setenv("PROOFAGE_SECRET_KEY", "sk_env_secret_key")
 	t.Setenv("PROOFAGE_BASE_URL", "https://api.example.test/v1")
 	t.Setenv("PROOFAGE_VERSION", "v2")
 	t.Setenv("PROOFAGE_TIMEOUT", "12")       // seconds
@@ -39,7 +39,7 @@ func TestNewClientFromEnvironment(t *testing.T) {
 		t.Fatal(err)
 	}
 	k := c.core
-	if k.sign([]byte("m")) != signature.HMACHex("sk_env", []byte("m")) {
+	if k.sign([]byte("m")) != signature.HMACHex("sk_env_secret_key", []byte("m")) {
 		t.Fatal("secret key not taken from the environment")
 	}
 	if k.apiKey != "pk_env" || k.version != "v2" || k.baseURL != "https://api.example.test/v1" {
@@ -54,7 +54,7 @@ func TestNewClientFromEnvironment(t *testing.T) {
 func TestNewClientFieldsBeatEnvironmentAndDefaults(t *testing.T) {
 	clearEnv(t)
 	t.Setenv("PROOFAGE_API_KEY", "pk_env")
-	c, err := NewClient(Config{APIKey: "pk_cfg", SecretKey: "sk_cfg", Timeout: 3 * time.Second, RetryAttempts: 1, RetryDelay: time.Millisecond})
+	c, err := NewClient(Config{APIKey: "pk_cfg", SecretKey: "sk_cfg_secret_key", Timeout: 3 * time.Second, RetryAttempts: 1, RetryDelay: time.Millisecond})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,14 +62,14 @@ func TestNewClientFieldsBeatEnvironmentAndDefaults(t *testing.T) {
 	if k.apiKey != "pk_cfg" || k.timeout != 3*time.Second || k.retryAttempts != 1 || k.retryDelay != time.Millisecond {
 		t.Fatalf("%+v", k)
 	}
-	c, _ = NewClient(Config{APIKey: "a", SecretKey: "b"})
+	c, _ = NewClient(Config{APIKey: "a", SecretKey: "secret_key_for_tests"})
 	k = c.core
 	if k.baseURL != "https://api.proofage.net" || k.version != "v1" || k.timeout != 30*time.Second || k.retryAttempts != 3 || k.retryDelay != time.Second {
 		t.Fatalf("defaults: %+v", k)
 	}
 	// An explicit PROOFAGE_RETRY_DELAY=0 means no delay.
 	t.Setenv("PROOFAGE_RETRY_DELAY", "0")
-	c, _ = NewClient(Config{APIKey: "a", SecretKey: "b"})
+	c, _ = NewClient(Config{APIKey: "a", SecretKey: "secret_key_for_tests"})
 	if c.core.retryDelay != 0 {
 		t.Fatalf("delay %v", c.core.retryDelay)
 	}
@@ -90,7 +90,7 @@ func TestNewClientMissingKeysNameTheVariable(t *testing.T) {
 
 func TestNewClientRejectsBadSettings(t *testing.T) {
 	clearEnv(t)
-	base := Config{APIKey: "pk", SecretKey: "sk"}
+	base := Config{APIKey: "pk", SecretKey: "sk_secret_for_tests"}
 	cases := map[string]func(*Config){
 		"BaseURL relative":    func(c *Config) { c.BaseURL = "api.proofage.net" },
 		"BaseURL scheme":      func(c *Config) { c.BaseURL = "ftp://api.proofage.net" },

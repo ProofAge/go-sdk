@@ -18,7 +18,22 @@ import (
 	"strings"
 )
 
-// HMACHex returns the lower-case hex HMAC-SHA256 of message under secret.
+// KeyUsable reports whether secret can key an HMAC in this process. It is false only in
+// Go's FIPS 140-only mode (GODEBUG=fips140=only) for a key shorter than 14 bytes, where
+// crypto/hmac panics; real ProofAge secret keys are far longer.
+func KeyUsable(secret string) (usable bool) {
+	defer func() {
+		if recover() != nil {
+			usable = false
+		}
+	}()
+	hmac.New(sha256.New, []byte(secret)).Write(nil)
+	return true
+}
+
+// HMACHex returns the lower-case hex HMAC-SHA256 of message under secret. It panics in Go's
+// FIPS 140-only mode (GODEBUG=fips140=only) when secret is shorter than 14 bytes; check
+// with KeyUsable first.
 func HMACHex(secret string, message []byte) string {
 	mac := hmac.New(sha256.New, []byte(secret))
 	mac.Write(message)

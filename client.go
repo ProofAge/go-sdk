@@ -162,6 +162,9 @@ func NewClient(cfg Config) (*Client, error) {
 	if secretKey == "" {
 		return nil, &ConfigError{Field: "SecretKey", Message: "the secret key is required: set PROOFAGE_SECRET_KEY or Config.SecretKey"}
 	}
+	if !signature.KeyUsable(secretKey) {
+		return nil, &ConfigError{Field: "SecretKey", Message: "the secret key cannot be used to sign: in Go's FIPS 140-only mode (GODEBUG=fips140=only) HMAC keys must be at least 14 bytes"}
+	}
 	version := strings.Trim(firstNonEmpty(cfg.Version, os.Getenv("PROOFAGE_VERSION"), defaultVersion), "/")
 	if version == "" || isDotSegment(version) {
 		return nil, &ConfigError{Field: "Version", Message: "must be a path segment such as v1"}

@@ -928,12 +928,12 @@ func TestDotSegmentIDsAreRefused(t *testing.T) {
 
 func TestVersionIsValidated(t *testing.T) {
 	for _, v := range []string{"v 1", "v1/x", "v1?x", ".", "..", "vé", "v1#"} {
-		if _, err := NewClient(Config{APIKey: "a", SecretKey: "b", Version: v}); err == nil {
+		if _, err := NewClient(Config{APIKey: "a", SecretKey: "secret_key_for_tests", Version: v}); err == nil {
 			t.Errorf("%q accepted", v)
 		}
 	}
 	for _, v := range []string{"v1", "v2.1", "2026-01_beta"} {
-		if _, err := NewClient(Config{APIKey: "a", SecretKey: "b", Version: v}); err != nil {
+		if _, err := NewClient(Config{APIKey: "a", SecretKey: "secret_key_for_tests", Version: v}); err != nil {
 			t.Errorf("%q: %v", v, err)
 		}
 	}

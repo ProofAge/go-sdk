@@ -123,7 +123,7 @@ func TestCanonicalizeJSONRejectsInvalid(t *testing.T) {
 
 const (
 	testKey    = "pk_test"
-	testSecret = "sk_test"
+	testSecret = "sk_test_secret_key"
 )
 
 var testNow = time.Unix(1_800_000_000, 0)

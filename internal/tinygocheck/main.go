@@ -13,9 +13,9 @@ import (
 func main() {
 	now := time.Unix(1_800_000_000, 0)
 	body := []byte(`{"u":"https:\/\/x","n":"Jürgen"}`)
-	sig := signature.SignWebhook([]byte(`{"u":"https://x","n":"J`+"ü"+`rgen"}`), "sk", now.Unix())
+	sig := signature.SignWebhook([]byte(`{"u":"https://x","n":"J`+"ü"+`rgen"}`), "sk_tinygo_check_key", now.Unix())
 	err := signature.VerifyWebhook(body, sig, "1800000000", "pk", signature.WebhookOptions{
-		APIKey: "pk", SecretKey: "sk", Now: func() time.Time { return now },
+		APIKey: "pk", SecretKey: "sk_tinygo_check_key", Now: func() time.Time { return now },
 	})
 	canonical := signature.CanonicalJSON("get", "/v1/verifications", signature.QueryString(map[string]string{"limit": "1"}), nil, "1800000000")
 	// A hostile, unauthenticated body nested far deeper than any real payload must be
@@ -31,7 +31,7 @@ func main() {
 		os.Exit(2)
 	}
 	if signature.VerifyWebhook(deep, sig, "1800000000", "pk", signature.WebhookOptions{
-		APIKey: "pk", SecretKey: "sk", Now: func() time.Time { return now },
+		APIKey: "pk", SecretKey: "sk_tinygo_check_key", Now: func() time.Time { return now },
 	}) == nil {
 		os.Exit(3)
 	}
