@@ -92,12 +92,7 @@ func SignWebhook(rawBody []byte, secret string, timestamp int64) string {
 // within the tolerance; then the signature over "{timestamp}.{body}", first for the
 // raw body and then for its canonical JSON re-encoding (a body a proxy or framework
 // re-encoded still verifies).
-func VerifyWebhook(rawBody []byte, sig, timestamp, authClient string, opts WebhookOptions) (err error) {
-	defer func() {
-		if recover() != nil {
-			err = webhookErr(CodeConfiguration, "the secret key cannot be used (FIPS 140-only mode needs at least 14 bytes)", 500)
-		}
-	}()
+func VerifyWebhook(rawBody []byte, sig, timestamp, authClient string, opts WebhookOptions) error {
 	if sig == "" {
 		return webhookErr(CodeMissingSignature, "X-HMAC-Signature header is required", 401)
 	}

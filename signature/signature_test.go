@@ -229,3 +229,16 @@ func TestVerifyWebhookDefaultClock(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestPanickingClockPropagates(t *testing.T) {
+	sig, ts := signed("x", testNow.Unix())
+	o := opts()
+	o.Now = func() time.Time { panic("clock broke") }
+	defer func() {
+		if r := recover(); r != "clock broke" {
+			t.Fatalf("recovered %v: a panic must not become an error", r)
+		}
+	}()
+	_ = signature.VerifyWebhook([]byte("x"), sig, ts, testKey, o)
+	t.Fatal("no panic")
+}
