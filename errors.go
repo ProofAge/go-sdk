@@ -183,7 +183,7 @@ func newAPIError(method, path string, status int, body []byte, retryAfter time.D
 	if message == "" {
 		snippet := string(body)
 		if len(snippet) > 200 {
-			snippet = snippet[:200] + "..."
+			snippet = strings.ToValidUTF8(snippet[:200], "") + "..."
 		}
 		message = "HTTP " + strconv.Itoa(status)
 		if snippet != "" {
