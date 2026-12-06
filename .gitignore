@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+*.test
+*.out
+coverage.txt
+/dist/
+.DS_Store
+.idea/
+.vscode/
