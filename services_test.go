@@ -33,7 +33,13 @@ func parseMultipart(t *testing.T, r seenRequest) (fields map[string]string, file
 		}
 		data, _ := io.ReadAll(p)
 		if p.FormName() == "file" {
-			filename, partType, file = p.FileName(), p.Header.Get("Content-Type"), data
+			// The raw filename parameter: Part.FileName() applies filepath.Base, which on
+			// Windows treats a backslash as a path separator and drops part of the name.
+			_, disposition, err := mime.ParseMediaType(p.Header.Get("Content-Disposition"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			filename, partType, file = disposition["filename"], p.Header.Get("Content-Type"), data
 		} else {
 			fields[p.FormName()] = string(data)
 		}
