@@ -13,7 +13,7 @@ import (
 func main() {
 	now := time.Unix(1_800_000_000, 0)
 	body := []byte(`{"u":"https:\/\/x","n":"Jürgen"}`)
-	sig := signature.SignWebhook([]byte(`{"u":"https://x","n":"J` + "ü" + `rgen"}`), "sk", now.Unix())
+	sig := signature.SignWebhook([]byte(`{"u":"https://x","n":"J`+"ü"+`rgen"}`), "sk", now.Unix())
 	err := signature.VerifyWebhook(body, sig, "1800000000", "pk", signature.WebhookOptions{
 		APIKey: "pk", SecretKey: "sk", Now: func() time.Time { return now },
 	})
