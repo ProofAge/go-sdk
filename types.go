@@ -306,9 +306,11 @@ type Reauth struct {
 
 // Verification is the answer of GET /v1/verifications/{id}.
 type Verification struct {
-	ID               string             `json:"id"`
-	ExternalID       *string            `json:"external_id"`
-	ExternalMetadata map[string]any     `json:"external_metadata"`
+	ID         string  `json:"id"`
+	ExternalID *string `json:"external_id"`
+	// ExternalMetadata is what you sent as ExternalMetadata, passed through raw: usually a
+	// map[string]any, but the API also returns an empty or list value as a []any, or nil.
+	ExternalMetadata any                `json:"external_metadata"`
 	RedirectURL      *string            `json:"redirect_url"`
 	Status           VerificationStatus `json:"status"`
 	// Reason is a reason code, only on resubmission_requested and declined.

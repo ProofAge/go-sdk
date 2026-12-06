@@ -170,7 +170,7 @@ func TestResponseDecoding(t *testing.T) {
 		t.Fatal(err)
 	}
 	if v.Status != "brand_new_status" || v.Erasure == nil || *v.Erasure.RequestedVia != "customer" || v.Reauth == nil ||
-		v.DuplicateCheck.Duplicates[0].VerifiedAt.Year() != 2026 || v.ConsentAcceptedAt.UTC().Hour() != 7 || v.ExternalMetadata["a"] == nil {
+		v.DuplicateCheck.Duplicates[0].VerifiedAt.Year() != 2026 || v.ConsentAcceptedAt.UTC().Hour() != 7 || v.ExternalMetadata.(map[string]any)["a"] == nil {
 		t.Fatalf("%+v", v)
 	}
 
@@ -259,5 +259,24 @@ func TestPathSegmentsAreEscaped(t *testing.T) {
 	_, _ = c.Verifications.Get(context.Background(), "a/b c?d")
 	if got := tr.Seen()[0].RequestURI; got != "/v1/verifications/a%2Fb%20c%3Fd" {
 		t.Fatalf("%s", got)
+	}
+}
+
+func TestFreeFormFieldsAcceptListsAndNull(t *testing.T) {
+	for name, md := range map[string]string{"empty array": `[]`, "list": `["a"]`, "null": `null`, "object": `{"a":1}`} {
+		t.Run(name, func(t *testing.T) {
+			body := strings.Replace(verificationJSON, `"external_metadata":null`, `"external_metadata":`+md, 1)
+			c, _, _ := testClient(t, respond(200, body), respond(200, `{"data":[`+body+`],"next_cursor":null}`))
+			v, err := c.Verifications.Get(context.Background(), vid)
+			if err != nil {
+				t.Fatalf("get: %v", err)
+			}
+			if (md == "null") != (v.ExternalMetadata == nil) {
+				t.Fatalf("%#v", v.ExternalMetadata)
+			}
+			if l, err := c.Verifications.List(context.Background(), ListVerificationsParams{}); err != nil || len(l.Data) != 1 {
+				t.Fatalf("list: %v", err)
+			}
+		})
 	}
 }

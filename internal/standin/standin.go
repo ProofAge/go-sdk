@@ -390,7 +390,7 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request, path, query strin
 	case r.Method == "POST" && path == "/v1/verifications":
 		return reply(w, 201, verification("created", map[string]any{"external_id": in["external_id"], "external_metadata": in["external_metadata"], "url": "https://idv.proofage.net/q/AB12cd34Ef", "consent_accepted_at": nil}))
 	case r.Method == "GET" && path == "/v1/verifications":
-		return reply(w, 200, map[string]any{"data": []any{verification("approved", nil)}, "next_cursor": "cursor-2"})
+		return reply(w, 200, map[string]any{"data": []any{verification("approved", map[string]any{"external_metadata": []any{}})}, "next_cursor": "cursor-2"})
 	case r.Method == "GET" && path == id:
 		return reply(w, 200, verification("approved", nil))
 	case r.Method == "POST" && path == id+"/consent":

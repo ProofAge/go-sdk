@@ -74,7 +74,7 @@ func TestE2EEveryOperationIsAcceptedByTheStandin(t *testing.T) {
 		ExternalID: "order-42", CallbackURL: "https://shop.example.com/back?x=1&y=<2>", ExternalMetadata: map[string]any{"plan": "pro", "name": "Jürgen / —"},
 	})
 	check("verifications.create", err)
-	if created.ID != id || created.URL == "" || *created.ExternalID != "order-42" || created.ExternalMetadata["plan"] != "pro" {
+	if created.ID != id || created.URL == "" || *created.ExternalID != "order-42" || created.ExternalMetadata.(map[string]any)["plan"] != "pro" {
 		t.Fatalf("%+v", created)
 	}
 
@@ -82,6 +82,9 @@ func TestE2EEveryOperationIsAcceptedByTheStandin(t *testing.T) {
 		Status: []proofage.VerificationStatus{proofage.StatusApproved, proofage.StatusDeclined}, ExternalID: "order 42&x", Limit: 5, Cursor: "c/1==",
 	})
 	check("verifications.list", err)
+	if md, ok := list.Data[0].ExternalMetadata.([]any); !ok || len(md) != 0 {
+		t.Fatalf("an empty PHP array must decode: %#v", list.Data[0].ExternalMetadata)
+	}
 	if len(list.Data) != 1 || *list.NextCursor != "cursor-2" {
 		t.Fatalf("%+v", list)
 	}

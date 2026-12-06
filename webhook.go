@@ -92,7 +92,7 @@ func (o WebhookOptions) core() signature.WebhookOptions {
 }
 
 // WebhookEvent is the JSON body of a ProofAge webhook. Its timestamps are strings and its
-// loosely specified blocks are maps, so a format change on the sender's side never makes
+// loosely specified blocks are typed `any` (a map, or a list when the server passes a PHP array through), so a format change on the sender's side never makes
 // decoding fail: ProofAge retries a delivery the receiver refused.
 type WebhookEvent struct {
 	VerificationID string `json:"verification_id"`
@@ -102,7 +102,7 @@ type WebhookEvent struct {
 	Event            string             `json:"event,omitempty"`
 	Status           VerificationStatus `json:"status"`
 	ExternalID       *string            `json:"external_id"`
-	ExternalMetadata map[string]any     `json:"external_metadata"`
+	ExternalMetadata any                `json:"external_metadata"`
 	// Reason is always present: a reason code only on resubmission_requested and declined,
 	// otherwise nil.
 	Reason    *string `json:"reason"`
@@ -111,22 +111,22 @@ type WebhookEvent struct {
 	// decision webhook. Left out when the workspace has webhook_include_document_data off,
 	// and of a subscription's deliveries unless it has include_document_data. After an
 	// erasure a resend keeps type and issuing_country and nulls every field.
-	Document map[string]any `json:"document,omitempty"`
+	Document any `json:"document,omitempty"`
 	// Reauth is only on a face re-verification.
-	Reauth map[string]any `json:"reauth,omitempty"`
+	Reauth any `json:"reauth,omitempty"`
 	// ChangedFields is only on data.updated: the names of the document fields the
 	// correction changed (names only, no values).
 	ChangedFields []string `json:"changed_fields,omitempty"`
 	// DuplicateDetected, DuplicateCount and DuplicateOf are only set when a duplicate face
 	// was found; DuplicateOf is the first duplicate.
-	DuplicateDetected bool           `json:"duplicate_detected,omitempty"`
-	DuplicateCount    int            `json:"duplicate_count,omitempty"`
-	DuplicateOf       map[string]any `json:"duplicate_of,omitempty"`
+	DuplicateDetected bool `json:"duplicate_detected,omitempty"`
+	DuplicateCount    int  `json:"duplicate_count,omitempty"`
+	DuplicateOf       any  `json:"duplicate_of,omitempty"`
 	// FingerprintSignals are technical signals (ip_address, ip_country_code, ...), when any
 	// were collected and the workspace or subscription includes document data.
-	FingerprintSignals map[string]any `json:"fingerprint_signals,omitempty"`
+	FingerprintSignals any `json:"fingerprint_signals,omitempty"`
 	// ManualModeration says who approved or declined in the console.
-	ManualModeration map[string]any `json:"manual_moderation,omitempty"`
+	ManualModeration any `json:"manual_moderation,omitempty"`
 
 	// DeliveryID is the X-ProofAge-Webhook-Delivery-Id header, not part of the body. The
 	// signature has no replay protection inside the tolerance window: drop a DeliveryID you

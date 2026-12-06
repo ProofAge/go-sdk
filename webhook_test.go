@@ -46,7 +46,7 @@ func TestVerifyWebhookDecodesTheEvent(t *testing.T) {
 	}
 	if ev.VerificationID != vid || ev.Status != StatusDeclined || ev.Event != EventStatusUpdated ||
 		*ev.Reason != "document.face.mismatch" || *ev.ExternalID != "o-1" || !ev.DuplicateDetected || ev.DuplicateCount != 2 ||
-		ev.FingerprintSignals["ip_address"] != "1.2.3.4" || ev.ManualModeration["action"] != "decline" || ev.Timestamp != "2026-12-06T10:00:00+00:00" {
+		ev.FingerprintSignals.(map[string]any)["ip_address"] != "1.2.3.4" || ev.ManualModeration.(map[string]any)["action"] != "decline" || ev.Timestamp != "2026-12-06T10:00:00+00:00" {
 		t.Fatalf("%+v", ev)
 	}
 	if ev.DeliveryID != "dlv_123" {
@@ -275,4 +275,18 @@ func TestParseWebhookEvent(t *testing.T) {
 	}
 	_, err = ParseWebhookEvent(nil)
 	wantWebhookError(t, err, "INVALID_PAYLOAD", 400)
+}
+
+func TestWebhookFreeFormBlocksMayBeListsOrNull(t *testing.T) {
+	for _, v := range []string{`[]`, `["a"]`, `null`, `{"a":1}`} {
+		body := `{"verification_id":"v","status":"declined","external_metadata":` + v + `,"manual_moderation":` + v + `,"duplicate_of":` + v +
+			`,"reauth":` + v + `,"document":` + v + `,"fingerprint_signals":` + v + `}`
+		ev, err := VerifyWebhook([]byte(body), webhookHeaders(body, webhookNow.Unix()), webhookOpts())
+		if err != nil {
+			t.Fatalf("%s: %v", v, err)
+		}
+		if ev.Status != StatusDeclined {
+			t.Fatal("status")
+		}
+	}
 }
