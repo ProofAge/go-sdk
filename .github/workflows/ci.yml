@@ -1,0 +1,104 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: test (Go ${{ matrix.go }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # The floor in go.mod is 1.24; the 1.24 leg is what enforces it.
+        go: ["1.24.x", "1.25.x", "1.26.x", "1.27.x"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - run: go vet ./...
+      - run: go test -race ./...
+
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - name: gofmt
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            echo "gofmt needed on:"
+            echo "$unformatted"
+            exit 1
+          fi
+      - name: go mod tidy leaves no diff
+        run: |
+          go mod tidy
+          git diff --exit-code -- go.mod
+          test ! -e go.sum
+      - name: go.mod has no require and no toolchain line
+        run: |
+          if grep -Eq '^\s*(require|toolchain)\b' go.mod; then
+            echo "go.mod must have no require and no toolchain line"
+            cat go.mod
+            exit 1
+          fi
+      - name: cross builds
+        run: |
+          set -e
+          for target in windows/amd64 darwin/arm64 linux/arm64 js/wasm; do
+            echo "== $target"
+            CGO_ENABLED=0 GOOS="${target%/*}" GOARCH="${target#*/}" go build ./...
+          done
+          echo "== wasip1/wasm (signature only)"
+          CGO_ENABLED=0 GOOS=wasip1 GOARCH=wasm go build ./signature/...
+      - name: FIPS 140-3 mode
+        run: GODEBUG=fips140=on go test ./signature/...
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+      - name: the spec is bundled
+        run: test -s openapi.json && test -s AGENTS.md
+
+  os:
+    name: test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - run: go test ./...
+
+  tinygo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: acifani/setup-tinygo@v2
+        with:
+          tinygo-version: "0.39.0"
+      - name: signature builds for wasip1 with TinyGo
+        run: tinygo build -target=wasip1 -o signature.wasm ./signature
