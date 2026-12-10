@@ -424,6 +424,26 @@ func TestContractEnumsMatchTheSpec(t *testing.T) {
 	if got, want := enumValues(spec, outcome), strs(OutcomeApproved, OutcomeDeclined, OutcomeReview, OutcomeResubmissionRequested); !reflect.DeepEqual(got, want) {
 		t.Errorf("test outcomes %v, constants %v", got, want)
 	}
+	testDocument := dig(requestSchema(spec, "/verifications/{verification}/test-outcome", "post"), "properties", "document")
+	if got, want := tagNames(reflect.TypeOf(TestDocument{}), "json"), schemaProperties(spec, testDocument); !reflect.DeepEqual(got, want) {
+		t.Errorf("TestDocument tags %v, spec %v", got, want)
+	}
+	// The spec lists null among the values; the SDK leaves an empty field out instead.
+	for field, want := range map[string][]string{
+		"type":   strs(DocumentID, DocumentDriverLicense, DocumentPassport, DocumentResidencePermit, DocumentOther),
+		"gender": strs(GenderFemale, GenderMale, GenderUnspecified),
+	} {
+		var got []string
+		for _, v := range asSlice(dig(testDocument, "properties", field, "enum")) {
+			if s, ok := v.(string); ok {
+				got = append(got, s)
+			}
+		}
+		sort.Strings(got)
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("test document %s %v, constants %v", field, got, want)
+		}
+	}
 	upload := resolve(spec, dig(spec, "paths", "/verifications/{verification}/media", "post", "requestBody", "content", "multipart/form-data", "schema"))
 	for field, want := range map[string][]string{
 		"type":     strs(MediaSelfie, MediaDocument),

@@ -208,7 +208,13 @@ func TestRequestBodies(t *testing.T) {
 	_, _ = c.Verifications.AcceptConsent(context.Background(), vid, AcceptConsentParams{ConsentVersionID: 3, TextSHA256: "ab"})
 	_, _ = c.Verifications.SetTestOutcome(context.Background(), vid, SetTestOutcomeParams{Status: OutcomeApproved})
 	_, _ = c.Verifications.ErasePersonalData(context.Background(), vid, ErasePersonalDataParams{ReasonCode: ErasureOther, Reason: "x"})
+	_, _ = c.Verifications.SetTestOutcome(context.Background(), vid, SetTestOutcomeParams{
+		Status: OutcomeApproved, Document: &TestDocument{Type: DocumentPassport, FirstName: "Erika", DateOfBirth: "1990-01-02"},
+	})
 	seen := tr.Seen()
+	if got := string(seen[3].Body); got != `{"status":"approved","document":{"type":"passport","first_name":"Erika","date_of_birth":"1990-01-02"}}` {
+		t.Fatalf("%s", got)
+	}
 	if string(seen[0].Body) != `{"consent_version_id":3,"text_sha256":"ab"}` ||
 		string(seen[1].Body) != `{"status":"approved"}` ||
 		string(seen[2].Body) != `{"reason_code":"other","reason":"x"}` || seen[2].Method != "DELETE" {

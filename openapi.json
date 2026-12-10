@@ -2369,7 +2369,7 @@
     "/verifications/{verification}/test-outcome": {
       "post": {
         "operationId": "setTestVerificationOutcome",
-        "description": "Test workspaces only: finishes a verification with the given status without a person going\nthrough the widget, so an integration's handling of each outcome can be tested end to end.\nA verification nobody has opened is moved through `started` and `submitted` first, as a\nperson's submission would move it, so the outcome is the only decision webhooks are sent for.\nWorks from `created`, `started`, `submitted`, `review` and `resubmission_requested`.\n\nAnswers with the verification, as Get verification status does. A test face re-verification is\ndecided the same way.",
+        "description": "Test workspaces only: finishes a verification with the given status without a person going\nthrough the widget, so an integration's handling of each outcome can be tested end to end.\nA verification nobody has opened is moved through `started` and `submitted` first, as a\nperson's submission would move it, so the outcome is the only decision webhooks are sent for.\nWorks from `created`, `started`, `submitted`, `review` and `resubmission_requested`.\n\nAnswers with the verification, as Get verification status does. A test face re-verification is\ndecided the same way.\n\nNobody reads a document in a test workspace, so in a document check `approved`, `declined`\nand `resubmission_requested` fill it with made-up values (last name `SAMPLE`, a document\nnumber starting `TEST`), which Get verification document and the webhooks then carry.\n`review` leaves the document empty. Send `document` to choose values yourself, for instance\na person of a given name and age; the values left out stay made up. It takes the fields the\nworkspace's flow publishes (an age workspace: the type, issuing country and subdivision, first\nname, last name, date of birth and document number; a KYC workspace: all of them), in the\nformat they come back in. It is refused with `review` and for a check that reads no document.",
         "summary": "Set a test outcome",
         "tags": [
           "Verification"
@@ -3262,6 +3262,131 @@
             ],
             "description": "A note kept with a `resubmission_requested` outcome in the verification's history. It is not the decision `reason` code.",
             "maxLength": 1000
+          },
+          "document": {
+            "type": "object",
+            "description": "Document values to carry instead of made-up ones, by the names Get verification document uses. A name left out stays made up. An age workspace takes `type`, `issuing_country`, `issuing_subdivision`, `first_name`, `last_name`, `date_of_birth` and `document_number`; a KYC workspace takes all of them. Not allowed with `review`, or in a check that reads no document.",
+            "properties": {
+              "type": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "passport",
+                  "id",
+                  "driver_license",
+                  "residence_permit",
+                  "other",
+                  null
+                ]
+              },
+              "issuing_country": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "ISO 3166-1 alpha-2 country that issued the document."
+              },
+              "issuing_subdivision": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Bare uppercase subdivision code, such as `FL`.",
+                "pattern": "^[A-Z0-9]{1,3}$"
+              },
+              "first_name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1,
+                "maxLength": 255
+              },
+              "middle_name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1,
+                "maxLength": 255
+              },
+              "last_name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1,
+                "maxLength": 255
+              },
+              "date_of_birth": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "description": "`YYYY-MM-DD`, not in the future and not before 1900."
+              },
+              "gender": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "`F`, `M` or `X`.",
+                "enum": [
+                  "F",
+                  "M",
+                  "X",
+                  null
+                ]
+              },
+              "nationality": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "ISO 3166-1 alpha-2 country."
+              },
+              "place_of_birth": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1,
+                "maxLength": 255
+              },
+              "address": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1,
+                "maxLength": 1000
+              },
+              "document_number": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "issue_date": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date"
+              },
+              "expiry_date": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date"
+              }
+            }
           }
         },
         "required": [

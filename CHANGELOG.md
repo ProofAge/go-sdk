@@ -4,7 +4,13 @@ All notable changes to the ProofAge Go SDK are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/) (the SDK stays on `v0` until its surface is settled).
 
-## [0.1.0] - Unreleased
+## [0.2.0] - 2026-12-11
+
+### Added
+
+- `SetTestOutcomeParams.Document` (`TestDocument`): choose the document values of a test outcome.
+
+## [0.1.0] - 2026-12-06
 
 First release.
 

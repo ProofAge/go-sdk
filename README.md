@@ -57,6 +57,16 @@ Services: `client.Workspace` (`Get`, `Consent`), `client.Verifications` (`Create
 error code, is [`AGENTS.md`](AGENTS.md) and the bundled [`openapi.json`](openapi.json); both are in the
 module zip, under `$GOMODCACHE/github.com/!proof!age/go-sdk@<version>/`.
 
+In a test workspace `SetTestOutcome` decides a verification without a person. In a document check you can
+choose what the document says; fields left empty stay made up:
+
+```go
+v, err := client.Verifications.SetTestOutcome(ctx, id, proofage.SetTestOutcomeParams{
+	Status:   proofage.OutcomeApproved, // Document is not allowed with OutcomeReview
+	Document: &proofage.TestDocument{FirstName: "Erika", DateOfBirth: "2010-01-02"},
+})
+```
+
 ## Supported Go versions
 
 The module declares `go 1.24` and uses no standard-library API newer than that; CI runs on every version

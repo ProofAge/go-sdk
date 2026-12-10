@@ -366,6 +366,9 @@ func (s *VerificationsService) ErasePersonalData(ctx context.Context, id string,
 // outcome can be tested end to end. Test workspaces only. The decision webhooks are sent as
 // for a real decision.
 //
+// In a document check every outcome but review fills the document with made-up values;
+// params.Document chooses some of them.
+//
 // A live workspace returns an error matching ErrPermissionDenied with Code
 // TEST_WORKSPACE_ONLY; a verification already in a final status, one matching ErrValidation
 // with Code INVALID_STATUS. It is never retried on a 5xx: the outcome may already be set.

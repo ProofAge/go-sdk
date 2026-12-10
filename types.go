@@ -218,6 +218,35 @@ type SetTestOutcomeParams struct {
 	// Reason is a note kept with a resubmission_requested outcome in the verification's
 	// history (at most 1000 characters). It is not the decision reason code.
 	Reason string `json:"reason,omitempty"`
+	// Document chooses values the verification's document carries instead of made-up ones.
+	// It is not allowed with OutcomeReview, or in a check that reads no document.
+	Document *TestDocument `json:"document,omitempty"`
+}
+
+// TestDocument is SetTestOutcomeParams.Document. Every field is optional, and one left empty
+// stays made up. An age workspace takes Type, IssuingCountry, IssuingSubdivision, FirstName,
+// LastName, DateOfBirth and DocumentNumber; an identity (KYC) workspace takes all of them.
+type TestDocument struct {
+	Type DocumentType `json:"type,omitempty"`
+	// IssuingCountry is an ISO 3166-1 alpha-2 country code.
+	IssuingCountry string `json:"issuing_country,omitempty"`
+	// IssuingSubdivision is a bare uppercase subdivision code, such as FL.
+	IssuingSubdivision string `json:"issuing_subdivision,omitempty"`
+	FirstName          string `json:"first_name,omitempty"`
+	MiddleName         string `json:"middle_name,omitempty"`
+	LastName           string `json:"last_name,omitempty"`
+	// DateOfBirth is YYYY-MM-DD, not in the future and not before 1900.
+	DateOfBirth string         `json:"date_of_birth,omitempty"`
+	Gender      DocumentGender `json:"gender,omitempty"`
+	// Nationality is an ISO 3166-1 alpha-2 country code.
+	Nationality  string `json:"nationality,omitempty"`
+	PlaceOfBirth string `json:"place_of_birth,omitempty"`
+	// Address is at most 1000 characters.
+	Address        string `json:"address,omitempty"`
+	DocumentNumber string `json:"document_number,omitempty"`
+	// IssueDate and ExpiryDate are YYYY-MM-DD.
+	IssueDate  string `json:"issue_date,omitempty"`
+	ExpiryDate string `json:"expiry_date,omitempty"`
 }
 
 // CreateWebhookSubscriptionParams is the body of POST /v1/webhook-subscriptions.
