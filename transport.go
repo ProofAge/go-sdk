@@ -83,6 +83,11 @@ func newUUIDv4() (string, error) {
 	return h[0:8] + "-" + h[8:12] + "-" + h[12:16] + "-" + h[16:20] + "-" + h[20:], nil
 }
 
+// uuidError reports that no random bytes were available for an Idempotency-Key.
+func uuidError(err error) error {
+	return &ConfigError{Field: "IdempotencyKey", Message: "cannot generate one, no random bytes: " + err.Error()}
+}
+
 // call is one prepared request: everything but the timestamp and signature, which are
 // made per attempt.
 type call struct {
@@ -462,7 +467,7 @@ func (c *core) download(ctx context.Context, endpoint string) (io.ReadCloser, er
 		}
 
 		if resp.StatusCode >= 200 && resp.StatusCode < 300 {
-			return &cancelReadCloser{ReadCloser: resp.Body, cancel: cancel}, nil
+			return &cancelReadCloser{ReadCloser: resp.Body, cancel: cancel, method: method, path: path}, nil
 		}
 
 		// An error answer: read it under the same timeout, then decide.
@@ -481,7 +486,7 @@ func (c *core) download(ctx context.Context, endpoint string) (io.ReadCloser, er
 			continue
 		}
 		var ra time.Duration
-		if d, ok := c.retryAfter(resp.Header); ok && resp.StatusCode == http.StatusTooManyRequests {
+		if d, ok := c.retryAfter(resp.Header); ok && resp.StatusCode == http.StatusTooManyRequests && parseErrorBody(body).code() != codeReauthRateLimited {
 			ra = d
 		}
 		return nil, c.apiError(cl, out, ra)
@@ -496,10 +501,24 @@ func (e deadlineError) Error() string   { return e.cause.Error() }
 func (e deadlineError) Timeout() bool   { return true }
 func (e deadlineError) Unwrap() []error { return []error{context.DeadlineExceeded, e.cause} }
 
-// cancelReadCloser cancels the request's context when the body is closed.
+// cancelReadCloser cancels the request's context when the body is closed, and reports a
+// failure of the stream (a reset, a cancelled context, a timeout) as a *TransportError that
+// keeps the cause, like every other failure below HTTP.
 type cancelReadCloser struct {
 	io.ReadCloser
-	cancel context.CancelFunc
+	cancel       context.CancelFunc
+	method, path string
+}
+
+func (r *cancelReadCloser) Read(p []byte) (int, error) {
+	n, err := r.ReadCloser.Read(p)
+	if err != nil && err != io.EOF {
+		var te *TransportError
+		if !errors.As(err, &te) {
+			err = &TransportError{Method: r.method, Path: r.path, Err: err}
+		}
+	}
+	return n, err
 }
 
 func (r *cancelReadCloser) Close() error {

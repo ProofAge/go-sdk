@@ -195,6 +195,7 @@ if err != nil {
 | `ErrUnexpectedResponse` | A 2xx that is not JSON or does not decode (`BaseURL` most likely points at a website), an empty 2xx where a struct is promised, or a redirect |
 | `*TransportError` | No answer: DNS, connection, TLS, a timeout, a cancelled context. `Unwrap` gives the cause |
 | `*ConfigError` | A bad setting or argument, caught before anything is sent |
+| local file error | Only `DownloadMediaTo`: creating, writing or renaming its file returns the `os` package's error as is; it does not match `ErrProofAge`. A failure of the download stream itself is a `*TransportError` |
 
 ## Uploading and downloading media
 

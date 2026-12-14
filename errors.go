@@ -13,8 +13,12 @@ import (
 // ErrProofAge is the base every error of this SDK matches with errors.Is: an *APIError, a
 // *TransportError, a *ConfigError and a *WebhookError, also when the caller wrapped it with
 // fmt.Errorf("...: %w", err). It is the same value as signature.ErrProofAge, so the match
-// works through either import. Catch it to catch everything the SDK raises; use the kind
-// sentinels below, or errors.As, to tell the kinds apart.
+// works through either import. Catch it to catch everything the SDK raises, including a
+// failure while a download stream is read (a *TransportError); use the kind sentinels
+// below, or errors.As, to tell the kinds apart. The one exception is a local file error of
+// DownloadMediaTo (creating the temporary file, writing it, renaming it): it is returned as
+// the *os.PathError or other error the os package gave, because it is not a failure of the
+// API or of the network, and it does not match ErrProofAge.
 var ErrProofAge = signature.ErrProofAge
 
 // Sentinel errors for errors.Is. An *APIError matches the one for its HTTP status.

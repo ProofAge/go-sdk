@@ -42,7 +42,7 @@ func (s *VerificationsService) Create(ctx context.Context, params CreateVerifica
 	if o.idempotencyKey == "" {
 		key, err := newUUIDv4()
 		if err != nil {
-			return nil, err
+			return nil, uuidError(err)
 		}
 		o.idempotencyKey = key
 	}
@@ -204,7 +204,7 @@ func (s *VerificationsService) UploadMedia(ctx context.Context, id string, param
 
 	body, formType, err := buildMultipart(fields, filename, contentType, file)
 	if err != nil {
-		return err
+		return &ConfigError{Field: "UploadMediaParams", Message: "cannot build the multipart body: " + err.Error()}
 	}
 	signed := make(map[string]any, len(fields))
 	for k, v := range fields {

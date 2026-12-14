@@ -27,7 +27,7 @@ func (s *WebhookSubscriptionsService) Create(ctx context.Context, params CreateW
 	if o.idempotencyKey == "" {
 		key, err := newUUIDv4()
 		if err != nil {
-			return nil, err
+			return nil, uuidError(err)
 		}
 		o.idempotencyKey = key
 	}
