@@ -200,9 +200,10 @@ func ParseWebhookEvent(rawBody []byte) (*WebhookEvent, error) {
 }
 
 // singleHeader returns the one value of a header, "" when absent, and false when it is
-// repeated.
+// repeated. The name is matched without regard to case, so a hand-built http.Header with
+// lower-case keys (not made by Set, Add or the net/http server) works as well.
 func singleHeader(h http.Header, name string) (string, bool) {
-	values := h.Values(name)
+	values := headerValues(h, name)
 	switch len(values) {
 	case 0:
 		return "", true
@@ -210,6 +211,17 @@ func singleHeader(h http.Header, name string) (string, bool) {
 		return values[0], true
 	}
 	return "", false
+}
+
+// headerValues collects the values of every key of h that equals name in any letter case.
+func headerValues(h http.Header, name string) []string {
+	var values []string
+	for key, v := range h {
+		if strings.EqualFold(key, name) {
+			values = append(values, v...)
+		}
+	}
+	return values
 }
 
 // VerifyWebhook checks the signature of a delivery whose raw body you already hold and
@@ -233,7 +245,9 @@ func VerifyWebhook(rawBody []byte, h http.Header, opts WebhookOptions) (*Webhook
 	if err != nil {
 		return nil, err
 	}
-	ev.DeliveryID = h.Get(headerDeliveryID)
+	if ids := headerValues(h, headerDeliveryID); len(ids) > 0 {
+		ev.DeliveryID = ids[0]
+	}
 	return ev, nil
 }
 

@@ -1084,3 +1084,56 @@ func TestReauthRateLimitedIsRaisedAtOnceWithNoWaitOnEveryMethod(t *testing.T) {
 		}
 	}
 }
+
+func TestRetryAfterCapOfZeroInTheEnvironmentNeverWaitsButRetryAfterZeroIsRetried(t *testing.T) {
+	t.Setenv("PROOFAGE_RETRY_AFTER_CAP", "0")
+	tr := &scriptTransport{steps: []step{respondFresh(429, rateLimit, "Retry-After", "1")}}
+	c, err := NewClient(Config{APIKey: testAPIKey, SecretKey: testSecretKey, HTTPClient: &http.Client{Transport: tr}})
+	if err != nil || c.core.retryAfterCap != 0 {
+		t.Fatalf("%v %v", c, err)
+	}
+	if _, err := c.Verifications.Get(context.Background(), vid); !errors.Is(err, ErrRateLimited) || len(tr.Seen()) != 1 {
+		t.Fatalf("%v %d", err, len(tr.Seen()))
+	}
+	c2, tr2, _ := fixtureClient(t, Config{}, respondFresh(429, rateLimit, "Retry-After", "0"), respondFresh(200, verificationJSON))
+	c2.core.retryAfterCap = 0
+	if _, err := c2.Verifications.Get(context.Background(), vid); err != nil || len(tr2.Seen()) != 2 {
+		t.Fatalf("Retry-After 0 is at most any cap and is retried: %v %d", err, len(tr2.Seen()))
+	}
+}
+
+func TestAnOverflowingRetryAfterCapInTheEnvironmentIsAConfigError(t *testing.T) {
+	for _, v := range []string{"9223372037", "99999999999999999999"} {
+		t.Setenv("PROOFAGE_RETRY_AFTER_CAP", v)
+		_, err := NewClient(Config{APIKey: testAPIKey, SecretKey: testSecretKey})
+		var cfgErr *ConfigError
+		if !errors.As(err, &cfgErr) || cfgErr.Field != "RetryAfterCap" {
+			t.Errorf("%s: %v", v, err)
+		}
+	}
+	t.Setenv("PROOFAGE_RETRY_AFTER_CAP", "9223372036")
+	if _, err := NewClient(Config{APIKey: testAPIKey, SecretKey: testSecretKey}); err != nil {
+		t.Errorf("the largest whole number of seconds a Duration holds was refused: %v", err)
+	}
+}
+
+func TestAWaitPastTheContextDeadlineReturnsTheRateLimitErrorAtOnce(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	c, tr, ft := fixtureClient(t, Config{}, respondFresh(429, rateLimit, "Retry-After", "30"), respondFresh(200, verificationJSON))
+	_, err := c.Verifications.Get(ctx, vid)
+	var apiErr *APIError
+	if !errors.Is(err, ErrRateLimited) || !errors.As(err, &apiErr) || apiErr.RetryAfter != 30*time.Second || errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("%v", err)
+	}
+	if len(tr.Seen()) != 1 || len(ft.Sleeps()) != 0 {
+		t.Fatalf("%d requests, sleeps %v", len(tr.Seen()), ft.Sleeps())
+	}
+	// A wait that fits in the deadline is still taken.
+	ctx2, cancel2 := context.WithTimeout(context.Background(), time.Hour)
+	defer cancel2()
+	c, tr, _ = fixtureClient(t, Config{}, respondFresh(429, rateLimit, "Retry-After", "30"), respondFresh(200, verificationJSON))
+	if _, err := c.Verifications.Get(ctx2, vid); err != nil || len(tr.Seen()) != 2 {
+		t.Fatalf("%v %d", err, len(tr.Seen()))
+	}
+}

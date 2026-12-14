@@ -47,7 +47,8 @@ type Webhook struct {
 
 // SignedWebhook signs a webhook payload the way ProofAge does. Body is the JSON of payload
 // encoded once, with HTML escaping off and no trailing newline, and the signature is over
-// exactly those bytes. An empty key, or a payload that does not encode as JSON, is an error
+// exactly those bytes. A []byte or json.RawMessage payload is taken as JSON that is already
+// encoded (it must be valid) and is signed as given, so a test can control every byte. An empty key, or a payload that does not encode as JSON, is an error
 // that matches signature.ErrProofAge (and proofage.ErrProofAge).
 func SignedWebhook(payload any, o Options) (*Webhook, error) {
 	if o.APIKey == "" {
@@ -59,13 +60,24 @@ func SignedWebhook(payload any, o Options) (*Webhook, error) {
 	if !signature.KeyUsable(o.SecretKey) {
 		return nil, fmt.Errorf("proofagetest: the secret key cannot be used to sign (FIPS 140-only mode needs at least 14 bytes): %w", signature.ErrProofAge)
 	}
-	var buf bytes.Buffer
-	enc := json.NewEncoder(&buf)
-	enc.SetEscapeHTML(false)
-	if err := enc.Encode(payload); err != nil {
-		return nil, fmt.Errorf("proofagetest: the payload does not encode as JSON: %v: %w", err, signature.ErrProofAge)
+	var body []byte
+	switch raw := payload.(type) {
+	case []byte:
+		body = rawBody(raw)
+	case json.RawMessage:
+		body = rawBody(raw)
+	default:
+		var buf bytes.Buffer
+		enc := json.NewEncoder(&buf)
+		enc.SetEscapeHTML(false)
+		if err := enc.Encode(payload); err != nil {
+			return nil, fmt.Errorf("proofagetest: the payload does not encode as JSON: %v: %w", err, signature.ErrProofAge)
+		}
+		body = bytes.TrimRight(buf.Bytes(), "\n")
 	}
-	body := bytes.TrimRight(buf.Bytes(), "\n")
+	if body == nil {
+		return nil, fmt.Errorf("proofagetest: the raw payload is not valid JSON: %w", signature.ErrProofAge)
+	}
 
 	at := o.Timestamp
 	if at.IsZero() {
@@ -84,6 +96,15 @@ func SignedWebhook(payload any, o Options) (*Webhook, error) {
 	h.Set("X-Auth-Client", o.APIKey)
 	h.Set("X-ProofAge-Webhook-Delivery-Id", deliveryID)
 	return &Webhook{Body: body, Header: h}, nil
+}
+
+// rawBody returns a copy of already-encoded JSON, or nil when it is not valid JSON. The
+// bytes are signed exactly as given.
+func rawBody(raw []byte) []byte {
+	if !json.Valid(raw) {
+		return nil
+	}
+	return append([]byte{}, raw...)
 }
 
 func newUUIDv4() (string, error) {

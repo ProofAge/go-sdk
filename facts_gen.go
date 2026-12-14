@@ -18,7 +18,9 @@ const (
 	StatusAbandoned             VerificationStatus = "abandoned"
 	StatusExpired               VerificationStatus = "expired"
 	StatusReview                VerificationStatus = "review"
-	// StatusDocumentsRequired is not a value the list filter accepts.
+	// StatusDocumentsRequired comes from the latest attempt's state, not from the verification: a verification
+	// waiting for a document is stored as started and listed as documents_required. It is
+	// not a value the list filter accepts.
 	StatusDocumentsRequired VerificationStatus = "documents_required"
 )
 
@@ -130,13 +132,13 @@ type ReasonScope string
 
 // Reason scopes.
 const (
-	ScopeAml           ReasonScope = "aml"
-	ScopeSelfie        ReasonScope = "selfie"
-	ScopeDocumentFront ReasonScope = "document.front"
-	ScopeDocumentBack  ReasonScope = "document.back"
-	ScopeDocument      ReasonScope = "document"
-	ScopeVerification  ReasonScope = "verification"
-	ScopeReference     ReasonScope = "reference"
+	ReasonScopeAml           ReasonScope = "aml"
+	ReasonScopeSelfie        ReasonScope = "selfie"
+	ReasonScopeDocumentFront ReasonScope = "document.front"
+	ReasonScopeDocumentBack  ReasonScope = "document.back"
+	ReasonScopeDocument      ReasonScope = "document"
+	ReasonScopeVerification  ReasonScope = "verification"
+	ReasonScopeReference     ReasonScope = "reference"
 )
 
 // ReasonInfo is what the API spec says about a reason code.
@@ -147,54 +149,54 @@ type ReasonInfo struct {
 }
 
 var reasonInfos = map[string]ReasonInfo{
-	"aml.blocklist.face_match":                             {Code: ReasonAmlBlocklistFaceMatch, Outcome: ReasonOutcomeDeclined, Scope: ScopeAml},
-	"aml.blocklist.device_match":                           {Code: ReasonAmlBlocklistDeviceMatch, Outcome: ReasonOutcomeDeclined, Scope: ScopeAml},
-	"selfie.spoof.screen_suspected":                        {Code: ReasonSelfieSpoofScreenSuspected, Outcome: ReasonOutcomeDeclined, Scope: ScopeSelfie},
-	"selfie.spoof.print_suspected":                         {Code: ReasonSelfieSpoofPrintSuspected, Outcome: ReasonOutcomeDeclined, Scope: ScopeSelfie},
-	"selfie.spoof.non_human_suspected":                     {Code: ReasonSelfieSpoofNonHumanSuspected, Outcome: ReasonOutcomeDeclined, Scope: ScopeSelfie},
-	"selfie.spoof.injection_suspected":                     {Code: ReasonSelfieSpoofInjectionSuspected, Outcome: ReasonOutcomeDeclined, Scope: ScopeSelfie},
-	"selfie.liveness.failed":                               {Code: ReasonSelfieLivenessFailed, Outcome: ReasonOutcomeDeclined, Scope: ScopeSelfie},
-	"selfie.capture.not_attempted":                         {Code: ReasonSelfieCaptureNotAttempted, Outcome: ReasonOutcomeDeclined, Scope: ScopeSelfie},
-	"document.front.spoof.screen_suspected":                {Code: ReasonDocumentFrontSpoofScreenSuspected, Outcome: ReasonOutcomeDeclined, Scope: ScopeDocumentFront},
-	"document.front.spoof.print_suspected":                 {Code: ReasonDocumentFrontSpoofPrintSuspected, Outcome: ReasonOutcomeDeclined, Scope: ScopeDocumentFront},
-	"document.front.spoof.photo_suspected":                 {Code: ReasonDocumentFrontSpoofPhotoSuspected, Outcome: ReasonOutcomeDeclined, Scope: ScopeDocumentFront},
-	"document.back.spoof.screen_suspected":                 {Code: ReasonDocumentBackSpoofScreenSuspected, Outcome: ReasonOutcomeDeclined, Scope: ScopeDocumentBack},
-	"document.back.spoof.print_suspected":                  {Code: ReasonDocumentBackSpoofPrintSuspected, Outcome: ReasonOutcomeDeclined, Scope: ScopeDocumentBack},
-	"document.back.spoof.photo_suspected":                  {Code: ReasonDocumentBackSpoofPhotoSuspected, Outcome: ReasonOutcomeDeclined, Scope: ScopeDocumentBack},
-	"document.front.tampering.suspected":                   {Code: ReasonDocumentFrontTamperingSuspected, Outcome: ReasonOutcomeDeclined, Scope: ScopeDocumentFront},
-	"document.front.tampering.text_overlay_suspected":      {Code: ReasonDocumentFrontTamperingTextOverlaySuspected, Outcome: ReasonOutcomeDeclined, Scope: ScopeDocumentFront},
-	"document.front.tampering.portrait_replaced_suspected": {Code: ReasonDocumentFrontTamperingPortraitReplacedSuspected, Outcome: ReasonOutcomeDeclined, Scope: ScopeDocumentFront},
-	"document.back.tampering.suspected":                    {Code: ReasonDocumentBackTamperingSuspected, Outcome: ReasonOutcomeDeclined, Scope: ScopeDocumentBack},
-	"document.ai.not_a_document":                           {Code: ReasonDocumentAiNotADocument, Outcome: ReasonOutcomeDeclined, Scope: ScopeDocument},
-	"document.specimen.detected":                           {Code: ReasonDocumentSpecimenDetected, Outcome: ReasonOutcomeDeclined, Scope: ScopeDocument},
-	"document.face.mismatch":                               {Code: ReasonDocumentFaceMismatch, Outcome: ReasonOutcomeDeclined, Scope: ScopeDocument},
-	"document.face.match_insufficient_quality":             {Code: ReasonDocumentFaceMatchInsufficientQuality, Outcome: ReasonOutcomeResubmission, Scope: ScopeDocument},
-	"document.front.face.not_found":                        {Code: ReasonDocumentFrontFaceNotFound, Outcome: ReasonOutcomeResubmission, Scope: ScopeDocumentFront},
-	"selfie.face.not_found":                                {Code: ReasonSelfieFaceNotFound, Outcome: ReasonOutcomeResubmission, Scope: ScopeSelfie},
-	"selfie.face.multiple_detected":                        {Code: ReasonSelfieFaceMultipleDetected, Outcome: ReasonOutcomeResubmission, Scope: ScopeSelfie},
-	"verification.age_threshold.failed":                    {Code: ReasonVerificationAgeThresholdFailed, Outcome: ReasonOutcomeDeclined, Scope: ScopeVerification},
-	"document.fields.required_missing":                     {Code: ReasonDocumentFieldsRequiredMissing, Outcome: ReasonOutcomeResubmission, Scope: ScopeDocument},
-	"document.checks.not_provided":                         {Code: ReasonDocumentChecksNotProvided, Outcome: ReasonOutcomeDeclined, Scope: ScopeDocument},
-	"document.birth_date.conflict":                         {Code: ReasonDocumentBirthDateConflict, Outcome: ReasonOutcomeResubmission, Scope: ScopeDocument},
-	"document.expired":                                     {Code: ReasonDocumentExpired, Outcome: ReasonOutcomeResubmission, Scope: ScopeDocument},
-	"verification.attempts.exhausted":                      {Code: ReasonVerificationAttemptsExhausted, Outcome: ReasonOutcomeDeclined, Scope: ScopeVerification},
-	"selfie.face.not_clear":                                {Code: ReasonSelfieFaceNotClear, Outcome: ReasonOutcomeResubmission, Scope: ScopeSelfie},
-	"selfie.face.occluded":                                 {Code: ReasonSelfieFaceOccluded, Outcome: ReasonOutcomeResubmission, Scope: ScopeSelfie},
-	"selfie.quality.lighting_poor":                         {Code: ReasonSelfieQualityLightingPoor, Outcome: ReasonOutcomeResubmission, Scope: ScopeSelfie},
-	"selfie.quality.too_bright":                            {Code: ReasonSelfieQualityTooBright, Outcome: ReasonOutcomeResubmission, Scope: ScopeSelfie},
-	"selfie.quality.too_tilted":                            {Code: ReasonSelfieQualityTooTilted, Outcome: ReasonOutcomeResubmission, Scope: ScopeSelfie},
-	"selfie.quality.poor":                                  {Code: ReasonSelfieQualityPoor, Outcome: ReasonOutcomeResubmission, Scope: ScopeSelfie},
-	"selfie.quality.screen_attack_suspected":               {Code: ReasonSelfieQualityScreenAttackSuspected, Outcome: ReasonOutcomeResubmission, Scope: ScopeSelfie},
-	"selfie.quality.spoof_suspected":                       {Code: ReasonSelfieQualitySpoofSuspected, Outcome: ReasonOutcomeResubmission, Scope: ScopeSelfie},
-	"selfie.framing.not_fully_in_frame":                    {Code: ReasonSelfieFramingNotFullyInFrame, Outcome: ReasonOutcomeResubmission, Scope: ScopeSelfie},
-	"document.front.quality.screen_suspected":              {Code: ReasonDocumentFrontQualityScreenSuspected, Outcome: ReasonOutcomeResubmission, Scope: ScopeDocumentFront},
-	"document.back.quality.screen_suspected":               {Code: ReasonDocumentBackQualityScreenSuspected, Outcome: ReasonOutcomeResubmission, Scope: ScopeDocumentBack},
-	"reference.face.mismatch":                              {Code: ReasonReferenceFaceMismatch, Outcome: ReasonOutcomeDeclined, Scope: ScopeReference},
-	"reference.unavailable":                                {Code: ReasonReferenceUnavailable, Outcome: ReasonOutcomeDeclined, Scope: ScopeReference},
-	"verification.processing.failed":                       {Code: ReasonVerificationProcessingFailed, Outcome: ReasonOutcomeResubmission, Scope: ScopeVerification},
-	"selfie.liveness.unavailable":                          {Code: ReasonSelfieLivenessUnavailable, Outcome: ReasonOutcomeDeclined, Scope: ScopeSelfie},
-	"selfie.liveness.incomplete":                           {Code: ReasonSelfieLivenessIncomplete, Outcome: ReasonOutcomeResubmission, Scope: ScopeSelfie},
-	"selfie.liveness.not_completed":                        {Code: ReasonSelfieLivenessNotCompleted, Outcome: ReasonOutcomeResubmission, Scope: ScopeSelfie},
+	"aml.blocklist.face_match":                             {Code: ReasonAmlBlocklistFaceMatch, Outcome: ReasonOutcomeDeclined, Scope: ReasonScopeAml},
+	"aml.blocklist.device_match":                           {Code: ReasonAmlBlocklistDeviceMatch, Outcome: ReasonOutcomeDeclined, Scope: ReasonScopeAml},
+	"selfie.spoof.screen_suspected":                        {Code: ReasonSelfieSpoofScreenSuspected, Outcome: ReasonOutcomeDeclined, Scope: ReasonScopeSelfie},
+	"selfie.spoof.print_suspected":                         {Code: ReasonSelfieSpoofPrintSuspected, Outcome: ReasonOutcomeDeclined, Scope: ReasonScopeSelfie},
+	"selfie.spoof.non_human_suspected":                     {Code: ReasonSelfieSpoofNonHumanSuspected, Outcome: ReasonOutcomeDeclined, Scope: ReasonScopeSelfie},
+	"selfie.spoof.injection_suspected":                     {Code: ReasonSelfieSpoofInjectionSuspected, Outcome: ReasonOutcomeDeclined, Scope: ReasonScopeSelfie},
+	"selfie.liveness.failed":                               {Code: ReasonSelfieLivenessFailed, Outcome: ReasonOutcomeDeclined, Scope: ReasonScopeSelfie},
+	"selfie.capture.not_attempted":                         {Code: ReasonSelfieCaptureNotAttempted, Outcome: ReasonOutcomeDeclined, Scope: ReasonScopeSelfie},
+	"document.front.spoof.screen_suspected":                {Code: ReasonDocumentFrontSpoofScreenSuspected, Outcome: ReasonOutcomeDeclined, Scope: ReasonScopeDocumentFront},
+	"document.front.spoof.print_suspected":                 {Code: ReasonDocumentFrontSpoofPrintSuspected, Outcome: ReasonOutcomeDeclined, Scope: ReasonScopeDocumentFront},
+	"document.front.spoof.photo_suspected":                 {Code: ReasonDocumentFrontSpoofPhotoSuspected, Outcome: ReasonOutcomeDeclined, Scope: ReasonScopeDocumentFront},
+	"document.back.spoof.screen_suspected":                 {Code: ReasonDocumentBackSpoofScreenSuspected, Outcome: ReasonOutcomeDeclined, Scope: ReasonScopeDocumentBack},
+	"document.back.spoof.print_suspected":                  {Code: ReasonDocumentBackSpoofPrintSuspected, Outcome: ReasonOutcomeDeclined, Scope: ReasonScopeDocumentBack},
+	"document.back.spoof.photo_suspected":                  {Code: ReasonDocumentBackSpoofPhotoSuspected, Outcome: ReasonOutcomeDeclined, Scope: ReasonScopeDocumentBack},
+	"document.front.tampering.suspected":                   {Code: ReasonDocumentFrontTamperingSuspected, Outcome: ReasonOutcomeDeclined, Scope: ReasonScopeDocumentFront},
+	"document.front.tampering.text_overlay_suspected":      {Code: ReasonDocumentFrontTamperingTextOverlaySuspected, Outcome: ReasonOutcomeDeclined, Scope: ReasonScopeDocumentFront},
+	"document.front.tampering.portrait_replaced_suspected": {Code: ReasonDocumentFrontTamperingPortraitReplacedSuspected, Outcome: ReasonOutcomeDeclined, Scope: ReasonScopeDocumentFront},
+	"document.back.tampering.suspected":                    {Code: ReasonDocumentBackTamperingSuspected, Outcome: ReasonOutcomeDeclined, Scope: ReasonScopeDocumentBack},
+	"document.ai.not_a_document":                           {Code: ReasonDocumentAiNotADocument, Outcome: ReasonOutcomeDeclined, Scope: ReasonScopeDocument},
+	"document.specimen.detected":                           {Code: ReasonDocumentSpecimenDetected, Outcome: ReasonOutcomeDeclined, Scope: ReasonScopeDocument},
+	"document.face.mismatch":                               {Code: ReasonDocumentFaceMismatch, Outcome: ReasonOutcomeDeclined, Scope: ReasonScopeDocument},
+	"document.face.match_insufficient_quality":             {Code: ReasonDocumentFaceMatchInsufficientQuality, Outcome: ReasonOutcomeResubmission, Scope: ReasonScopeDocument},
+	"document.front.face.not_found":                        {Code: ReasonDocumentFrontFaceNotFound, Outcome: ReasonOutcomeResubmission, Scope: ReasonScopeDocumentFront},
+	"selfie.face.not_found":                                {Code: ReasonSelfieFaceNotFound, Outcome: ReasonOutcomeResubmission, Scope: ReasonScopeSelfie},
+	"selfie.face.multiple_detected":                        {Code: ReasonSelfieFaceMultipleDetected, Outcome: ReasonOutcomeResubmission, Scope: ReasonScopeSelfie},
+	"verification.age_threshold.failed":                    {Code: ReasonVerificationAgeThresholdFailed, Outcome: ReasonOutcomeDeclined, Scope: ReasonScopeVerification},
+	"document.fields.required_missing":                     {Code: ReasonDocumentFieldsRequiredMissing, Outcome: ReasonOutcomeResubmission, Scope: ReasonScopeDocument},
+	"document.checks.not_provided":                         {Code: ReasonDocumentChecksNotProvided, Outcome: ReasonOutcomeDeclined, Scope: ReasonScopeDocument},
+	"document.birth_date.conflict":                         {Code: ReasonDocumentBirthDateConflict, Outcome: ReasonOutcomeResubmission, Scope: ReasonScopeDocument},
+	"document.expired":                                     {Code: ReasonDocumentExpired, Outcome: ReasonOutcomeResubmission, Scope: ReasonScopeDocument},
+	"verification.attempts.exhausted":                      {Code: ReasonVerificationAttemptsExhausted, Outcome: ReasonOutcomeDeclined, Scope: ReasonScopeVerification},
+	"selfie.face.not_clear":                                {Code: ReasonSelfieFaceNotClear, Outcome: ReasonOutcomeResubmission, Scope: ReasonScopeSelfie},
+	"selfie.face.occluded":                                 {Code: ReasonSelfieFaceOccluded, Outcome: ReasonOutcomeResubmission, Scope: ReasonScopeSelfie},
+	"selfie.quality.lighting_poor":                         {Code: ReasonSelfieQualityLightingPoor, Outcome: ReasonOutcomeResubmission, Scope: ReasonScopeSelfie},
+	"selfie.quality.too_bright":                            {Code: ReasonSelfieQualityTooBright, Outcome: ReasonOutcomeResubmission, Scope: ReasonScopeSelfie},
+	"selfie.quality.too_tilted":                            {Code: ReasonSelfieQualityTooTilted, Outcome: ReasonOutcomeResubmission, Scope: ReasonScopeSelfie},
+	"selfie.quality.poor":                                  {Code: ReasonSelfieQualityPoor, Outcome: ReasonOutcomeResubmission, Scope: ReasonScopeSelfie},
+	"selfie.quality.screen_attack_suspected":               {Code: ReasonSelfieQualityScreenAttackSuspected, Outcome: ReasonOutcomeResubmission, Scope: ReasonScopeSelfie},
+	"selfie.quality.spoof_suspected":                       {Code: ReasonSelfieQualitySpoofSuspected, Outcome: ReasonOutcomeResubmission, Scope: ReasonScopeSelfie},
+	"selfie.framing.not_fully_in_frame":                    {Code: ReasonSelfieFramingNotFullyInFrame, Outcome: ReasonOutcomeResubmission, Scope: ReasonScopeSelfie},
+	"document.front.quality.screen_suspected":              {Code: ReasonDocumentFrontQualityScreenSuspected, Outcome: ReasonOutcomeResubmission, Scope: ReasonScopeDocumentFront},
+	"document.back.quality.screen_suspected":               {Code: ReasonDocumentBackQualityScreenSuspected, Outcome: ReasonOutcomeResubmission, Scope: ReasonScopeDocumentBack},
+	"reference.face.mismatch":                              {Code: ReasonReferenceFaceMismatch, Outcome: ReasonOutcomeDeclined, Scope: ReasonScopeReference},
+	"reference.unavailable":                                {Code: ReasonReferenceUnavailable, Outcome: ReasonOutcomeDeclined, Scope: ReasonScopeReference},
+	"verification.processing.failed":                       {Code: ReasonVerificationProcessingFailed, Outcome: ReasonOutcomeResubmission, Scope: ReasonScopeVerification},
+	"selfie.liveness.unavailable":                          {Code: ReasonSelfieLivenessUnavailable, Outcome: ReasonOutcomeDeclined, Scope: ReasonScopeSelfie},
+	"selfie.liveness.incomplete":                           {Code: ReasonSelfieLivenessIncomplete, Outcome: ReasonOutcomeResubmission, Scope: ReasonScopeSelfie},
+	"selfie.liveness.not_completed":                        {Code: ReasonSelfieLivenessNotCompleted, Outcome: ReasonOutcomeResubmission, Scope: ReasonScopeSelfie},
 }
 
 // LookupReason returns the outcome and scope of a reason code, and false for a code this

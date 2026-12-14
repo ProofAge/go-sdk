@@ -376,7 +376,7 @@ func (c *core) send(ctx context.Context, cl *call) (*response, error) {
 			retryAfter, hasRetryAfter = c.retryAfter(resp.header)
 		}
 
-		if inProgress && !isLast && (!hasRetryAfter || retryAfter <= c.retryAfterCap) {
+		if inProgress && !isLast && (!hasRetryAfter || retryAfter <= c.retryAfterCap && !outlastsDeadline(ctx, retryAfter)) {
 			wait := backoff
 			if hasRetryAfter {
 				wait = retryAfter
@@ -392,7 +392,7 @@ func (c *core) send(ctx context.Context, cl *call) (*response, error) {
 			retryableStatus = resp.status == http.StatusRequestTimeout || resp.status == http.StatusTooManyRequests ||
 				resp.status >= 500 && resp.status < 600
 		}
-		if retryableStatus && !isLast && (resp.status != http.StatusTooManyRequests || c.retryable429(hasRetryAfter, retryAfter, code)) {
+		if retryableStatus && !isLast && (resp.status != http.StatusTooManyRequests || c.retryable429(hasRetryAfter, retryAfter, code) && !(hasRetryAfter && outlastsDeadline(ctx, retryAfter))) {
 			wait := backoff
 			if hasRetryAfter {
 				wait = retryAfter
@@ -411,6 +411,14 @@ func (c *core) send(ctx context.Context, cl *call) (*response, error) {
 	}
 	// Unreachable: the last attempt always returns.
 	return nil, &TransportError{Method: method, Path: c.path(cl), Err: errors.New("no attempt was made")}
+}
+
+// outlastsDeadline reports whether waiting d would run past the context's deadline. Such a
+// wait is not started: sleeping into context.DeadlineExceeded would hide the answer that
+// carries the wait the caller can act on.
+func outlastsDeadline(ctx context.Context, d time.Duration) bool {
+	deadline, ok := ctx.Deadline()
+	return ok && time.Now().Add(d).After(deadline)
 }
 
 // retryable429 says whether a 429 is worth repeating, on every method. One that names

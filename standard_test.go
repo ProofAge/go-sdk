@@ -470,14 +470,29 @@ type recordingTB struct {
 	failures []string
 }
 
-func (r *recordingTB) Helper() {}
-
 func (r *recordingTB) record(format string, args ...any) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.failures = append(r.failures, fmt.Sprintf(format, args...))
 }
 
+// Every method of testing.TB is implemented, so a runner that calls one cannot reach the
+// nil interface that is embedded only for TB's unexported method.
+func (r *recordingTB) Helper()                           {}
+func (r *recordingTB) Name() string                      { return "recordingTB" }
+func (r *recordingTB) Cleanup(func())                    {}
+func (r *recordingTB) Log(args ...any)                   {}
+func (r *recordingTB) Logf(format string, args ...any)   {}
+func (r *recordingTB) Attr(key, value string)            {}
+func (r *recordingTB) Output() io.Writer                 { return io.Discard }
+func (r *recordingTB) Context() context.Context          { return context.Background() }
+func (r *recordingTB) Setenv(key, value string)          {}
+func (r *recordingTB) Chdir(dir string)                  {}
+func (r *recordingTB) TempDir() string                   { return os.TempDir() }
+func (r *recordingTB) Failed() bool                      { r.mu.Lock(); defer r.mu.Unlock(); return len(r.failures) > 0 }
+func (r *recordingTB) Skipped() bool                     { return false }
+func (r *recordingTB) Fail()                             { r.record("Fail called") }
+func (r *recordingTB) FailNow()                          { r.record("FailNow called"); runtime.Goexit() }
 func (r *recordingTB) Errorf(format string, args ...any) { r.record(format, args...) }
 func (r *recordingTB) Fatalf(format string, args ...any) { r.record(format, args...); runtime.Goexit() }
 func (r *recordingTB) Fatal(args ...any)                 { r.record("%s", fmt.Sprint(args...)); runtime.Goexit() }
@@ -486,6 +501,11 @@ func (r *recordingTB) Skip(args ...any) {
 	r.record("skipped: %s", fmt.Sprint(args...))
 	runtime.Goexit()
 }
+func (r *recordingTB) Skipf(format string, args ...any) {
+	r.record("skipped: "+format, args...)
+	runtime.Goexit()
+}
+func (r *recordingTB) SkipNow() { r.record("skipped"); runtime.Goexit() }
 
 // failuresOf runs fn on a recording TB in its own goroutine (Goexit ends it) and returns
 // what it reported.

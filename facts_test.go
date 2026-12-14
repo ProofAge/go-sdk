@@ -56,8 +56,8 @@ func TestGeneratedFactsAreCurrent(t *testing.T) {
 
 func TestEveryPublishedReasonHasItsOutcomeAndScope(t *testing.T) {
 	facts := loadFacts(t)
-	if len(facts.Reasons) != 48 {
-		t.Fatalf("the spec publishes %d reasons, this test was written for 48: review it", len(facts.Reasons))
+	if len(facts.Reasons) == 0 || len(reasonInfos) != len(facts.Reasons) {
+		t.Fatalf("the spec publishes %d reasons, the SDK knows %d", len(facts.Reasons), len(reasonInfos))
 	}
 	for _, r := range facts.Reasons {
 		info, ok := LookupReason(r.Code)
@@ -117,7 +117,7 @@ func TestStatusHelpersOnKnownAndUnknownValues(t *testing.T) {
 func TestReasonInfoOnKnownUnknownAndNilReasons(t *testing.T) {
 	known := String("document.face.mismatch")
 	info, ok := (&Verification{Reason: known}).ReasonInfo()
-	if !ok || info != (ReasonInfo{Code: ReasonDocumentFaceMismatch, Outcome: ReasonOutcomeDeclined, Scope: ScopeDocument}) {
+	if !ok || info != (ReasonInfo{Code: ReasonDocumentFaceMismatch, Outcome: ReasonOutcomeDeclined, Scope: ReasonScopeDocument}) {
 		t.Errorf("known: %+v, %v", info, ok)
 	}
 	if info, ok := (&WebhookEvent{Reason: known}).ReasonInfo(); !ok || info.Code != ReasonDocumentFaceMismatch {

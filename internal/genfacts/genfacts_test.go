@@ -28,7 +28,7 @@ func TestGenerateProducesGoSourceThatParses(t *testing.T) {
 	if _, err := parser.ParseFile(token.NewFileSet(), "facts_gen.go", out, 0); err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"ReasonDocumentFaceMismatch", "StatusApproved", `ScopeDocument ReasonScope = "document"`} {
+	for _, want := range []string{"ReasonDocumentFaceMismatch", "StatusApproved", `ReasonScopeDocument ReasonScope = "document"`} {
 		if !strings.Contains(string(out), want) {
 			t.Errorf("missing %s", want)
 		}

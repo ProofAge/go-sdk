@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"math"
 	"net"
 	"net/http"
 	"net/url"
@@ -56,12 +57,18 @@ type Config struct {
 	// PROOFAGE_RETRY_DELAY (milliseconds); default 1s.
 	RetryDelay time.Duration
 	// RetryAfterCap is the longest Retry-After a call waits for: a 429 (or a key-in-progress
-	// 409) that asks for more is returned at once as the error, carrying the wait in
-	// APIError.RetryAfter. Env PROOFAGE_RETRY_AFTER_CAP (whole seconds, the same in every
-	// ProofAge SDK); default 60s. It is a time.Duration, as Timeout and RetryDelay are: a bare
-	// number would be nanoseconds here. A value below one second makes every such answer
-	// return at once, as Retry-After is in whole seconds. In code that serves a request, or in
-	// a job with a short timeout, lower it or catch the error and use its wait.
+	// 409) whose Retry-After is at most the cap is waited out and retried; one above it is
+	// returned at once as the error, carrying the wait in APIError.RetryAfter. Retry-After: 0
+	// is at most any cap, so it is retried at once. Env PROOFAGE_RETRY_AFTER_CAP (whole
+	// seconds, the same in every ProofAge SDK); default 60s. It is a time.Duration, as Timeout
+	// and RetryDelay are: a bare number would be nanoseconds here.
+	//
+	// The zero value means "unset": the environment variable, then 60s. To never wait, set
+	// PROOFAGE_RETRY_AFTER_CAP=0, or pass any value below one second such as time.Nanosecond:
+	// Retry-After is in whole seconds, so every positive one then exceeds the cap. A negative
+	// value is a *ConfigError. In code that serves a request, or in a job with a short
+	// timeout, lower the cap or catch the error and use its wait. A wait that would run past
+	// the context's deadline is not started either: the error is returned at once.
 	RetryAfterCap time.Duration
 	// HTTPClient is used as given: proxies, otelhttp, custom TLS, test doubles. The SDK
 	// never changes it, closes it or sets its Timeout. The default client dials with a 10 s
@@ -245,8 +252,8 @@ func NewClient(cfg Config) (*Client, error) {
 		retryAfterCap = defaultRetryAfterCap
 		if s := os.Getenv("PROOFAGE_RETRY_AFTER_CAP"); s != "" {
 			n, err := strconv.Atoi(strings.TrimSpace(s))
-			if err != nil || n < 0 {
-				return nil, &ConfigError{Field: "RetryAfterCap", Message: "PROOFAGE_RETRY_AFTER_CAP must be a whole number of seconds"}
+			if err != nil || n < 0 || int64(n) > math.MaxInt64/int64(time.Second) {
+				return nil, &ConfigError{Field: "RetryAfterCap", Message: "PROOFAGE_RETRY_AFTER_CAP must be a whole number of seconds, not negative and not too large"}
 			}
 			retryAfterCap = time.Duration(n) * time.Second
 		}

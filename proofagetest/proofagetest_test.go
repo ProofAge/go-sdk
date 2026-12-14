@@ -1,6 +1,7 @@
 package proofagetest_test
 
 import (
+	"encoding/json"
 	"errors"
 	"math"
 	"regexp"
@@ -80,5 +81,25 @@ func TestSignedWebhookMakesUpADeliveryIDAndDefaultsToNow(t *testing.T) {
 	}
 	if _, err := proofage.VerifyWebhook(a.Body, a.Header, proofage.WebhookOptions{APIKey: apiKey, SecretKey: secretKey}); err != nil {
 		t.Fatalf("a webhook signed now is refused: %v", err)
+	}
+}
+
+func TestSignedWebhookTakesRawJSONAsGiven(t *testing.T) {
+	at := time.Unix(1795049078, 0)
+	raw := []byte(`{"status": "approved",  "verification_id":"v1"}` + "\n")
+	for name, payload := range map[string]any{"bytes": raw, "raw message": json.RawMessage(raw)} {
+		hook, err := proofagetest.SignedWebhook(payload, proofagetest.Options{APIKey: apiKey, SecretKey: secretKey, Timestamp: at})
+		if err != nil || string(hook.Body) != string(raw) {
+			t.Fatalf("%s: %q %v", name, hook.Body, err)
+		}
+		if hook.Header.Get("X-HMAC-Signature") != signature.SignWebhook(raw, secretKey, at.Unix()) {
+			t.Errorf("%s: not signed over the bytes as given", name)
+		}
+		if _, err := proofage.VerifyWebhook(hook.Body, hook.Header, proofage.WebhookOptions{APIKey: apiKey, SecretKey: secretKey, Now: func() time.Time { return at }}); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if _, err := proofagetest.SignedWebhook([]byte(`{"status":`), proofagetest.Options{APIKey: apiKey, SecretKey: secretKey}); err == nil || !errors.Is(err, proofage.ErrProofAge) {
+		t.Errorf("invalid raw JSON: %v", err)
 	}
 }

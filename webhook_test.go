@@ -326,3 +326,20 @@ func TestAnExplicitNullOrEmptyEventIsStatusUpdated(t *testing.T) {
 		t.Errorf("%+v %v", ev, err)
 	}
 }
+
+func TestVerifyWebhookAcceptsAHandBuiltLowerCaseHeader(t *testing.T) {
+	h := webhookHeaders(webhookBody, webhookNow.Unix())
+	lower := http.Header{}
+	for k, v := range h {
+		lower[strings.ToLower(k)] = v // not canonical: what a struct literal or a map copy gives
+	}
+	ev, err := VerifyWebhook([]byte(webhookBody), lower, webhookOpts())
+	if err != nil || ev.DeliveryID != "dlv_123" {
+		t.Fatalf("%+v %v", ev, err)
+	}
+	// A header repeated in two spellings is still a repeat.
+	lower["X-HMAC-Signature"] = h["X-Hmac-Signature"]
+	if _, err := VerifyWebhook([]byte(webhookBody), lower, webhookOpts()); err == nil {
+		t.Fatal("a signature header present twice was accepted")
+	}
+}

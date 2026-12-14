@@ -106,7 +106,7 @@ func Generate(spec []byte) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	scopeIDs, err := names("scope", "Scope", scopeValues)
+	scopeIDs, err := names("scope", "ReasonScope", scopeValues)
 	if err != nil {
 		return nil, err
 	}
@@ -129,7 +129,12 @@ func Generate(spec []byte) ([]byte, error) {
 	w("type VerificationStatus string\n\n")
 	w("// Known verification statuses.\nconst (\n")
 	for i, s := range f.Statuses {
-		if !s.Filterable {
+		switch {
+		case s.Value == "documents_required":
+			w("// %s comes from the latest attempt's state, not from the verification: a verification\n", statusIDs[i])
+			w("// waiting for a document is stored as started and listed as documents_required. It is\n")
+			w("// not a value the list filter accepts.\n")
+		case !s.Filterable:
 			w("// %s is not a value the list filter accepts.\n", statusIDs[i])
 		}
 		w("%s VerificationStatus = %q\n", statusIDs[i], s.Value)

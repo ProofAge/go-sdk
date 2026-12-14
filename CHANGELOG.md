@@ -13,7 +13,10 @@ All notable changes to the ProofAge Go SDK are listed here. The format follows
 - `Verifications.All`, an `iter.Seq2` over every page.
 - Package `proofagetest` with `SignedWebhook`, a signed webhook for tests.
 - `Config.RetryAfterCap` (env `PROOFAGE_RETRY_AFTER_CAP`, whole seconds) sets the longest `Retry-After` a call waits for (60 s as before).
-- `ErrBadRequest` (400), and `ErrProofAge`, which every error of the SDK matches with `errors.Is`.
+- `ErrBadRequest` (400), and `ErrProofAge`, which every error of the SDK matches with `errors.Is`, a failure while a download stream is read included (a local file error of `DownloadMediaTo` is the one exception and is returned as is).
+- `Verifications.All` can be ranged over again (every walk starts from page one) and stops with an error on a repeated cursor.
+- A retry wait that would run past the context's deadline is not started: the rate-limit error is returned at once.
+- `proofagetest.SignedWebhook` takes a `[]byte` or `json.RawMessage` payload as already-encoded JSON; `VerifyWebhook` accepts a hand-built lower-case `http.Header`.
 
 ### Changed
 
