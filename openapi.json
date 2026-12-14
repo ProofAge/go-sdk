@@ -4626,7 +4626,7 @@
                   },
                   "manual_moderation": {
                     "type": "object",
-                    "description": "Present when a person in the console approved or declined the verification by hand.",
+                    "description": "Present when someone approved or declined the verification by hand, in the console or through the MCP server, or when blocking the person's face declined it.",
                     "properties": {
                       "action": {
                         "type": "string",
@@ -4637,7 +4637,7 @@
                       },
                       "reason": {
                         "type": "string",
-                        "description": "The reason the moderator gave."
+                        "description": "On a decline, the words the person typed, or `aml.blocklist.face_match` when blocking a face declined it. On an approval, a fixed code and never the words typed for it: `admin.approved_declined_verification` (your team), `landlord.approved_verification` (ProofAge staff) or `admin.retrospective_blocklist_face_unblocked` (approved again after a blocked face was unblocked)."
                       },
                       "source": {
                         "type": "string",

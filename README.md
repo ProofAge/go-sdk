@@ -6,6 +6,8 @@ A Go client for the [ProofAge](https://proofage.net) API with **HMAC request sig
 verification**, retries that never duplicate work, and clock-skew and replay handling. It uses the standard
 library only: `go.mod` has no `require` lines.
 
+Implements ProofAge SDK standard v1 (https://github.com/ProofAge/sdk-standard/tree/v1).
+
 ```bash
 go get github.com/ProofAge/go-sdk
 ```
@@ -50,7 +52,7 @@ Or pass the keys explicitly: `proofage.NewClient(proofage.Config{APIKey: "pk_liv
 
 A `*proofage.Client` is safe for concurrent use by many goroutines. Create one and share it.
 
-Services: `client.Workspace` (`Get`, `Consent`), `client.Verifications` (`Create`, `List`, `Get`,
+Services: `client.Workspace` (`Get`, `Consent`), `client.Verifications` (`Create`, `List`, `All`, `Get`,
 `AcceptConsent`, `UploadMedia`, `Submit`, `Document`, `DownloadMedia`, `DownloadMediaTo`, `Estimation`,
 `BlockFace`, `ErasePersonalData`, `SetTestOutcome`) and `client.WebhookSubscriptions` (`Create`, `List`,
 `Delete`). Every method takes a `context.Context` first. The full response contract, with every field and
@@ -97,6 +99,7 @@ Every empty `Config` field falls back to its environment variable, then to the d
 | `SecretKey` | `PROOFAGE_SECRET_KEY` | required | Signs requests. Never sent and never printed: `Config`, `Client` and both `WebhookOptions` types print `***` under every fmt verb (except `%p` on a struct value, which `go vet` rejects) and in `log/slog`, and no error contains it. A `Config` or `WebhookOptions` held in an *unexported* field of your own struct still prints the secret under `%v`/`%+v` and slog's text handler, because fmt cannot call methods on unexported fields: keep them in exported fields or print only the client |
 | `BaseURL` | `PROOFAGE_BASE_URL` | `https://api.proofage.net` | The API origin. A trailing `/v1` is stripped, so the OpenAPI `servers` entry works. A path prefix (a proxy) is allowed; the signature covers `/v1/...` only |
 | `Version` | `PROOFAGE_VERSION` | `v1` | |
+| `RetryAfterCap` | `PROOFAGE_RETRY_AFTER_CAP` | `60s` | The longest `Retry-After` a call waits for; a longer one is returned at once as `ErrRateLimited` with `RetryAfter` set. **The environment value is in seconds.** In code that serves a request, lower it or use `apiErr.RetryAfter` |
 | `Timeout` | `PROOFAGE_TIMEOUT` | `30s` | Per attempt. **The environment value is in seconds** |
 | `RetryAttempts` | `PROOFAGE_RETRY_ATTEMPTS` | `3` | `1` means no retries |
 | `RetryDelay` | `PROOFAGE_RETRY_DELAY` | `1s` | Linear backoff (delay × attempt). **The environment value is in milliseconds.** The field cannot express zero (0 means "unset"); `PROOFAGE_RETRY_DELAY=0` means no delay |
@@ -151,8 +154,12 @@ The SDK retries only where a repeat cannot duplicate work on the server:
 - Every attempt gets a fresh `X-Timestamp` and a new signature; the same `Idempotency-Key` is sent on every
   attempt. The two create calls generate a UUID v4 key themselves; pass `proofage.WithIdempotencyKey("order-42")`
   to make a call you repeat yourself (after a crash, from a queue) create at most one resource.
-- A `429` waits for `Retry-After` (seconds or an HTTP date) when it is at most 60 s, else for
-  `RetryDelay × attempt`. `REAUTH_RATE_LIMITED` clears over 24 hours and is returned at once.
+- A `429` waits for `Retry-After` (seconds or an HTTP date) when it is at most `Config.RetryAfterCap` (60 s by
+  default), else for `RetryDelay × attempt`; a `429` without `Retry-After` is backed off the same way on every
+  method. A longer `Retry-After` is returned at once as `ErrRateLimited` with `RetryAfter` set: in code that serves
+  a request, lower the cap or use `apiErr.RetryAfter`. `REAUTH_RATE_LIMITED` clears over 24 hours and is returned
+  at once on any method, with no wait. A personal-data erasure is retried only when the request never left and
+  after a 429, never after a 409 or a 5xx.
 - If your server's clock is more than 5 minutes off, the API answers `401 TIMESTAMP_OUT_OF_RANGE`; the SDK
   learns the offset from the `Date` header, uses it from then on and resends once.
 - A byte-identical request signed in the same second as another is refused as `REPLAYED_REQUEST`; the SDK
@@ -183,7 +190,8 @@ if err != nil {
 | Type or sentinel | When |
 |---|---|
 | `*APIError` | The API answered with an error status. `StatusCode`, `Code` (the API's machine-readable code, such as `FACE_NOT_FOUND` or `TEST_WORKSPACE_ONLY`), `Message`, `ErrorData`, `ValidationErrors`, `RetryAfter`, `Method`, `Path` and the raw `ResponseBody` |
-| `ErrAuthentication`, `ErrPaymentRequired`, `ErrPermissionDenied`, `ErrNotFound`, `ErrConflict`, `ErrValidation`, `ErrRateLimited`, `ErrServer` | `errors.Is` targets for 401, 402, 403, 404, 409, 422, 429 and 5xx |
+| `ErrBadRequest`, `ErrAuthentication`, `ErrPaymentRequired`, `ErrPermissionDenied`, `ErrNotFound`, `ErrConflict`, `ErrValidation`, `ErrRateLimited`, `ErrServer` | `errors.Is` targets for 400, 401, 402, 403, 404, 409, 422, 429 and 5xx |
+| `ErrProofAge` | The base: `errors.Is(err, proofage.ErrProofAge)` is true for every error of the SDK (`*APIError`, `*TransportError`, `*ConfigError`, `*WebhookError`), also wrapped with `%w`. A status with no sentinel (418, 408) matches the base alone |
 | `ErrUnexpectedResponse` | A 2xx that is not JSON or does not decode (`BaseURL` most likely points at a website), an empty 2xx where a struct is promised, or a redirect |
 | `*TransportError` | No answer: DNS, connection, TLS, a timeout, a cancelled context. `Unwrap` gives the cause |
 | `*ConfigError` | A bad setting or argument, caught before anything is sent |
@@ -214,11 +222,13 @@ tolerance from `PROOFAGE_WEBHOOK_TOLERANCE` (seconds, default 300) unless you se
 `proofage.WebhookOptions`. A zero, negative or sub-second `Tolerance` means 300 seconds and never turns the time
 check off (`Tolerance: 300` would be 300 *nanoseconds* in Go, so it is treated as the default as well).
 
-ProofAge retries a delivery your endpoint refused: de-duplicate on `DeliveryID` to handle those honest
-retries. `X-ProofAge-Webhook-Delivery-Id` is **not covered by the HMAC**, and the signature alone has no replay
-protection inside the tolerance window, so against a replayed capture also de-duplicate on the signature (or a
-hash of timestamp and body) and apply status changes idempotently. Dispatch on `event.Event` first:
-`data.updated` is a document correction, not a decision.
+Inside the window a captured request still verifies, so apply status changes idempotently, and, if you want the
+gap closed completely, remember the signatures you accepted for the length of the window and refuse a repeat.
+ProofAge retries a delivery your endpoint did not accept and signs every retry again with a new timestamp; the
+delivery ID (`DeliveryID`, from `X-ProofAge-Webhook-Delivery-Id`) stays the same across automatic retries, so
+de-duplicate ProofAge's retries on it. It is not covered by the signature, so it is no defence against a replay.
+Dispatch on `event.Event` first: `data.updated` is a document correction, not a decision. `Event` is never empty:
+a payload without `event` is read as `status.updated` (a change from SDK versions that left it empty).
 
 ### net/http
 
@@ -312,11 +322,42 @@ repeated header, so a repeated signature header is not refused on this path.
 
 ### Testing your receiver
 
+`proofagetest.SignedWebhook` builds a signed request, with the exact bytes it signed as the body:
+
 ```go
-sig := signature.SignWebhook(body, secretKey, time.Now().Unix()) // signature package
-req.Header.Set("X-HMAC-Signature", sig)
-req.Header.Set("X-Timestamp", strconv.FormatInt(time.Now().Unix(), 10))
-req.Header.Set("X-Auth-Client", apiKey)
+hook, err := proofagetest.SignedWebhook(map[string]any{
+	"verification_id": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
+	"event":           "status.updated",
+	"status":          "approved",
+}, proofagetest.Options{APIKey: apiKey, SecretKey: secretKey})
+if err != nil {
+	t.Fatal(err)
+}
+req := httptest.NewRequest(http.MethodPost, "/webhooks/proofage", bytes.NewReader(hook.Body))
+req.Header = hook.Header // X-HMAC-Signature, X-Timestamp, X-Auth-Client, X-ProofAge-Webhook-Delivery-Id
+```
+
+## Reasons and statuses
+
+`VerificationStatus` and `Reason` are generated from the `x-proofage` extension of the bundled `openapi.json`
+(`facts_gen.go`, never edited by hand). `IsFinal()`, `IsApproved()` and `NeedsResubmission()` work on a status;
+`FilterableStatuses()` and `SubscribableStatuses()` list what the list filter and a webhook subscription take, and
+the SDK passes any other string through unchanged. `verification.ReasonInfo()` (also on a `WebhookEvent`) returns
+the reason's outcome and scope, and `false` for no reason or a code this SDK version does not know: a reason you
+cannot look up is a string to handle, not an error.
+
+## Listing everything
+
+`client.Verifications.All(ctx, params)` is an `iter.Seq2[*Verification, error]` over every page, with the filters of
+`List`:
+
+```go
+for v, err := range client.Verifications.All(ctx, proofage.ListVerificationsParams{Limit: 100}) {
+	if err != nil {
+		return err // yielded once; the sequence ends
+	}
+	fmt.Println(v.ID, v.Status)
+}
 ```
 
 ## Anything the SDK does not model yet
@@ -345,18 +386,23 @@ go vet ./... && go test -race ./...
 GODEBUG=fips140=on go test ./signature/...          # FIPS 140-3 mode
 CGO_ENABLED=0 GOOS=js GOARCH=wasm go build ./...    # and windows, darwin, linux/arm64
 GOOS=wasip1 GOARCH=wasm go build ./signature/...
-go run ./internal/cmd/syncspec                       # refresh openapi.json from docs.proofage.net
-PROOFAGE_OPENAPI_SRC=../proofage-docs/openapi.json go run ./internal/cmd/syncspec   # from a local file
+go run ./internal/cmd/syncspec                       # refresh openapi.json and the vendored standard
+PROOFAGE_OPENAPI_SRC=../proofage-docs/openapi.json PROOFAGE_STANDARD_SRC=../proofage-sdk-standard go run ./internal/cmd/syncspec   # from local copies
+go run ./internal/cmd/syncspec -check                # what the weekly drift job runs
+go generate .                                        # regenerate facts_gen.go from the bundled spec
 go test -tags live ./...                             # live check against a TEST workspace (needs a gitignored .env)
 ```
 
 The tests run every request through an independent stand-in API (`internal/standin`) that rebuilds the
 canonical string from the raw request line with its own code, and through the golden HMAC vectors in
-`testdata/sdk-standard/fixtures/hmac-vectors.json`, which every ProofAge SDK and the API itself share.
+`testdata/sdk-standard/fixtures/hmac-vectors.json`, which every ProofAge SDK and the API itself share. The
+standard's fixtures, schemas and shared paragraphs are vendored under `testdata/sdk-standard/`, and
+`standard_test.go` runs every case.
 
 ### Release notes for maintainers
 
-1. Make the API change with its contract: `go run ./internal/cmd/syncspec`, then update `contract_test.go`,
+1. Make the API change with its contract: `go run ./internal/cmd/syncspec`, then `go generate .` (the reason and
+   status types come from the spec's `x-proofage`), then update `contract_test.go`,
    `types.go` and `AGENTS.md` until `go test ./...` passes.
 2. Set `Version` in `version.go` and put the release date on the newest `## [x.y.z]` heading of
    `CHANGELOG.md`. Take the next version from the registry, never from `git tag`.

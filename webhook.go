@@ -159,10 +159,9 @@ type WebhookEvent struct {
 	ManualModeration any `json:"manual_moderation,omitempty"`
 
 	// DeliveryID is the X-ProofAge-Webhook-Delivery-Id header, not part of the body, and it is
-	// NOT covered by the HMAC, so an attacker who replays a captured request can change it.
-	// De-duplicate on it to handle ProofAge's honest retries (the same ID on every automatic
-	// retry). Against a replayed capture inside the tolerance window, also de-duplicate on the
-	// signature (or a hash of timestamp and body) and apply status changes idempotently.
+	// not covered by the HMAC, so it is no defence against a replay. It stays the same across
+	// ProofAge's automatic retries of one delivery (a manual resend gets a new one): de-duplicate
+	// those retries on it. "" when the header is absent.
 	DeliveryID string `json:"-"`
 	// Raw is the body as received.
 	Raw []byte `json:"-"`

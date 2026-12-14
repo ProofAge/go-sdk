@@ -61,10 +61,6 @@ var runners = map[string]fixtureKind{
 // AGENTS.md. None.
 var namedSkips = map[string]bool{}
 
-// pendingKinds are kinds whose runner a later task of the work writes; the last task
-// deletes this table.
-var pendingKinds = map[string]bool{}
-
 type manifest struct {
 	Standard string `json:"standard"`
 	Files    map[string]struct {
@@ -162,10 +158,6 @@ func runCase(t testing.TB, file, c map[string]any) {
 	kind, _ := c["kind"].(string)
 	if fn, ok := runners[kind]; ok {
 		fn(t, file, c)
-		return
-	}
-	if pendingKinds[kind] {
-		t.Skip("runner pending: " + kind)
 		return
 	}
 	t.Fatalf("unknown fixture kind %q", kind)
@@ -397,19 +389,75 @@ func manifestKinds(t testing.TB) map[string]bool {
 	return kinds
 }
 
-func TestStandardEveryKindHasARunnerOrIsPending(t *testing.T) {
+// TestStandardDispatchTableIsTheManifestKindsMinusNamedSkips is the dispatch rule of the
+// standard: the table's keys are exactly the union of the manifest's kinds minus the
+// named skips, so no kind is silently left out and no handler is for a kind that is not there.
+func TestStandardDispatchTableIsTheManifestKindsMinusNamedSkips(t *testing.T) {
+	want := map[string]bool{}
 	for kind := range manifestKinds(t) {
-		_, handled := runners[kind]
-		if !handled && !pendingKinds[kind] && !namedSkips[kind] {
-			t.Errorf("kind %q has no runner, is not pending and is not a named skip", kind)
-		}
-		if handled && pendingKinds[kind] {
-			t.Errorf("kind %q has a runner and is still listed as pending", kind)
+		if !namedSkips[kind] {
+			want[kind] = true
 		}
 	}
+	have := map[string]bool{}
 	for kind := range runners {
+		have[kind] = true
+	}
+	if !reflect.DeepEqual(have, want) {
+		t.Fatalf("the dispatch table handles %v, the manifest (minus named skips) lists %v", sortedKeys(have), sortedKeys(want))
+	}
+	for kind := range namedSkips {
 		if !manifestKinds(t)[kind] {
-			t.Errorf("the runner for %q handles a kind the manifest does not list", kind)
+			t.Errorf("the named skip %q is not a kind of the manifest", kind)
+		}
+	}
+}
+
+func sortedKeys(m map[string]bool) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}
+
+func TestStandardNoCaseIsSkipped(t *testing.T) {
+	for _, fc := range fixtureCases(t) {
+		kind, _ := fc.c["kind"].(string)
+		if _, ok := runners[kind]; !ok {
+			t.Errorf("%s: %v has no runner", fc.file, fc.c["name"])
+		}
+	}
+}
+
+func TestStandardAgentsMDContainsTheSharedParagraphs(t *testing.T) {
+	agents, err := os.ReadFile("AGENTS.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for rel := range loadManifest(t).Files {
+		if !strings.HasPrefix(rel, "shared/") {
+			continue
+		}
+		text := strings.TrimSuffix(string(readStandardFile(t, rel)), "\n")
+		if text == "" || !strings.Contains(string(agents), text) {
+			t.Errorf("AGENTS.md does not contain %s as one unbroken run of characters", rel)
+		}
+	}
+}
+
+func TestStandardVersionIsDeclared(t *testing.T) {
+	version := loadManifest(t).Standard
+	for _, name := range []string{"README.md", "AGENTS.md"} {
+		data, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sentence := "Implements ProofAge SDK standard v" + version
+		link := "https://github.com/ProofAge/sdk-standard/tree/v" + version
+		if !strings.Contains(string(data), sentence) || !strings.Contains(string(data), link) {
+			t.Errorf("%s does not declare %q with a link to %s", name, sentence, link)
 		}
 	}
 }

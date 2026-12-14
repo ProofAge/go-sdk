@@ -4,6 +4,23 @@ All notable changes to the ProofAge Go SDK are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/) (the SDK stays on `v0` until its surface is settled).
 
+## Unreleased
+
+### Added
+
+- `Reason`, `ReasonInfo`, `LookupReason` and `ReasonInfo()` on `Verification` and `WebhookEvent`: every published reason code with its outcome and scope, generated from the API spec.
+- `VerificationStatus.IsFinal`, `IsApproved`, `NeedsResubmission`; `FilterableStatuses()`, `SubscribableStatuses()`.
+- `Verifications.All`, an `iter.Seq2` over every page.
+- Package `proofagetest` with `SignedWebhook`, a signed webhook for tests.
+- `Config.RetryAfterCap` (env `PROOFAGE_RETRY_AFTER_CAP`, whole seconds) sets the longest `Retry-After` a call waits for (60 s as before).
+- `ErrBadRequest` (400), and `ErrProofAge`, which every error of the SDK matches with `errors.Is`.
+
+### Changed
+
+- `WebhookEvent.Event` is `status.updated` when the body has no `event`; it is no longer empty.
+- A 429 without `Retry-After` is now retried with backoff on every method, whatever its code; only `REAUTH_RATE_LIMITED` is returned at once (with no `RetryAfter`).
+- The golden vectors moved to `testdata/sdk-standard/fixtures/hmac-vectors.json`; the bundled `openapi.json` is refreshed; the SDK implements ProofAge SDK standard v1.
+
 ## [0.2.0] - 2026-12-11
 
 ### Added

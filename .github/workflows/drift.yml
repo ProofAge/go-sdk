@@ -1,0 +1,25 @@
+name: drift
+
+on:
+  schedule:
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  drift:
+    name: spec and standard are current
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      # The live standard is the highest v<N> tag of ProofAge/sdk-standard (found with git
+      # ls-remote, compared as a number), never its main branch. While no tag exists the
+      # standard is skipped with a message and only the spec is compared.
+      - run: go run ./internal/cmd/syncspec -check
