@@ -23,6 +23,9 @@ const (
 	defaultTimeout       = 30 * time.Second
 	defaultRetryAttempts = 3
 	defaultRetryDelay    = time.Second
+	// defaultRetryAfterCap is the longest Retry-After a call waits for, the same in every
+	// ProofAge SDK; Config.RetryAfterCap changes it.
+	defaultRetryAfterCap = 60 * time.Second
 	dialTimeout          = 10 * time.Second
 )
 
@@ -52,6 +55,14 @@ type Config struct {
 	// RetryDelay is the base of the linear backoff (delay x attempt); env
 	// PROOFAGE_RETRY_DELAY (milliseconds); default 1s.
 	RetryDelay time.Duration
+	// RetryAfterCap is the longest Retry-After a call waits for: a 429 (or a key-in-progress
+	// 409) that asks for more is returned at once as the error, carrying the wait in
+	// APIError.RetryAfter. Env PROOFAGE_RETRY_AFTER_CAP (whole seconds, the same in every
+	// ProofAge SDK); default 60s. It is a time.Duration, as Timeout and RetryDelay are: a bare
+	// number would be nanoseconds here. A value below one second makes every such answer
+	// return at once, as Retry-After is in whole seconds. In code that serves a request, or in
+	// a job with a short timeout, lower it or catch the error and use its wait.
+	RetryAfterCap time.Duration
 	// HTTPClient is used as given: proxies, otelhttp, custom TLS, test doubles. The SDK
 	// never changes it, closes it or sets its Timeout. The default client dials with a 10 s
 	// connect timeout and does not follow redirects. With your own client, keep its dialer's
@@ -119,6 +130,7 @@ type core struct {
 	timeout       time.Duration
 	retryAttempts int
 	retryDelay    time.Duration
+	retryAfterCap time.Duration
 	hc            *http.Client
 	sdkHeader     string
 	userAgent     string
@@ -225,6 +237,21 @@ func NewClient(cfg Config) (*Client, error) {
 		}
 	}
 
+	retryAfterCap := cfg.RetryAfterCap
+	if retryAfterCap < 0 {
+		return nil, &ConfigError{Field: "RetryAfterCap", Message: "must not be negative"}
+	}
+	if retryAfterCap == 0 {
+		retryAfterCap = defaultRetryAfterCap
+		if s := os.Getenv("PROOFAGE_RETRY_AFTER_CAP"); s != "" {
+			n, err := strconv.Atoi(strings.TrimSpace(s))
+			if err != nil || n < 0 {
+				return nil, &ConfigError{Field: "RetryAfterCap", Message: "PROOFAGE_RETRY_AFTER_CAP must be a whole number of seconds"}
+			}
+			retryAfterCap = time.Duration(n) * time.Second
+		}
+	}
+
 	sdkHeader, err := buildSDKHeader(cfg.SDKTokens)
 	if err != nil {
 		return nil, err
@@ -251,6 +278,7 @@ func NewClient(cfg Config) (*Client, error) {
 		timeout:       timeout,
 		retryAttempts: attempts,
 		retryDelay:    delay,
+		retryAfterCap: retryAfterCap,
 		hc:            hc,
 		sdkHeader:     sdkHeader,
 		userAgent:     userAgent,

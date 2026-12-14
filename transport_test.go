@@ -982,3 +982,105 @@ func TestDoRefusesEndpointsNetHTTPWouldReencode(t *testing.T) {
 		}
 	}
 }
+
+func TestRetryAfterCapDefaultsTo60Seconds(t *testing.T) {
+	t.Setenv("PROOFAGE_RETRY_AFTER_CAP", "")
+	c, _, _ := testClient(t, respond(200, verificationJSON))
+	if c.core.retryAfterCap != 60*time.Second {
+		t.Fatalf("%v", c.core.retryAfterCap)
+	}
+}
+
+func TestANegativeRetryAfterCapIsAConfigError(t *testing.T) {
+	_, err := NewClient(Config{APIKey: testAPIKey, SecretKey: testSecretKey, RetryAfterCap: -time.Second})
+	var cfgErr *ConfigError
+	if !errors.As(err, &cfgErr) || cfgErr.Field != "RetryAfterCap" {
+		t.Fatalf("%v", err)
+	}
+}
+
+func TestRetryAfterCapIsReadFromTheEnvironment(t *testing.T) {
+	t.Setenv("PROOFAGE_RETRY_AFTER_CAP", "5")
+	c, err := NewClient(Config{APIKey: testAPIKey, SecretKey: testSecretKey})
+	if err != nil || c.core.retryAfterCap != 5*time.Second {
+		t.Fatalf("%v %v", c, err)
+	}
+	// The Config field wins over the environment.
+	c, err = NewClient(Config{APIKey: testAPIKey, SecretKey: testSecretKey, RetryAfterCap: 9 * time.Second})
+	if err != nil || c.core.retryAfterCap != 9*time.Second {
+		t.Fatalf("%v %v", c, err)
+	}
+	for _, bad := range []string{"soon", "-3", "1.5", "5s"} {
+		t.Setenv("PROOFAGE_RETRY_AFTER_CAP", bad)
+		_, err := NewClient(Config{APIKey: testAPIKey, SecretKey: testSecretKey})
+		var cfgErr *ConfigError
+		if !errors.As(err, &cfgErr) || cfgErr.Field != "RetryAfterCap" {
+			t.Errorf("%q: %v", bad, err)
+		}
+	}
+}
+
+func TestALowerCapReturnsA429Sooner(t *testing.T) {
+	c, tr, ft := fixtureClient(t, Config{RetryAfterCap: 5 * time.Second}, respondFresh(429, rateLimit, "Retry-After", "10"))
+	_, err := c.Verifications.Get(context.Background(), vid)
+	var apiErr *APIError
+	if !errors.Is(err, ErrRateLimited) || !errors.As(err, &apiErr) || apiErr.RetryAfter != 10*time.Second {
+		t.Fatalf("%v", err)
+	}
+	if len(tr.Seen()) != 1 || len(ft.Sleeps()) != 0 {
+		t.Fatalf("%d requests, sleeps %v", len(tr.Seen()), ft.Sleeps())
+	}
+}
+
+func TestAHigherCapWaitsLonger(t *testing.T) {
+	c, tr, ft := fixtureClient(t, Config{RetryAfterCap: 2 * time.Minute}, respondFresh(429, rateLimit, "Retry-After", "90"), respondFresh(200, verificationJSON))
+	if _, err := c.Verifications.Get(context.Background(), vid); err != nil || len(tr.Seen()) != 2 || ft.Sleeps()[0] != 90*time.Second {
+		t.Fatalf("%v %d %v", err, len(tr.Seen()), ft.Sleeps())
+	}
+}
+
+func TestTheCapAlsoBoundsAKeyInProgress(t *testing.T) {
+	c, tr, _ := fixtureClient(t, Config{}, respondFresh(409, inProgress, "Retry-After", "61"), respondFresh(201, createdJSON))
+	_, err := c.Verifications.Create(context.Background(), CreateVerificationParams{}, WithIdempotencyKey("key-1"))
+	if !errors.Is(err, ErrConflict) || len(tr.Seen()) != 1 {
+		t.Fatalf("%v, %d requests", err, len(tr.Seen()))
+	}
+}
+
+func TestASubSecondCapNeverWaits(t *testing.T) {
+	c, tr, ft := fixtureClient(t, Config{RetryAfterCap: time.Nanosecond}, respondFresh(429, rateLimit, "Retry-After", "1"))
+	if _, err := c.Verifications.Get(context.Background(), vid); !errors.Is(err, ErrRateLimited) || len(tr.Seen()) != 1 || len(ft.Sleeps()) != 0 {
+		t.Fatalf("%v %d %v", err, len(tr.Seen()), ft.Sleeps())
+	}
+}
+
+func TestA429WithAnyCodeButReauthIsBackedOffWithoutRetryAfter(t *testing.T) {
+	other := `{"error":{"code":"SOMETHING_NEW","message":"slow down"}}`
+	for _, method := range []string{"GET", "POST", "DELETE"} {
+		c, tr, ft := fixtureClient(t, Config{}, respondFresh(429, other), respondFresh(200, verificationJSON))
+		var err error
+		switch method {
+		case "GET":
+			_, err = c.Verifications.Get(context.Background(), vid)
+		case "POST":
+			err = c.Verifications.Submit(context.Background(), vid)
+		default:
+			err = c.WebhookSubscriptions.Delete(context.Background(), "sub-1")
+		}
+		if err != nil || len(tr.Seen()) != 2 || len(ft.Sleeps()) == 0 || ft.Sleeps()[0] <= 0 {
+			t.Errorf("%s: %v, %d requests, sleeps %v", method, err, len(tr.Seen()), ft.Sleeps())
+		}
+	}
+}
+
+func TestReauthRateLimitedIsRaisedAtOnceWithNoWaitOnEveryMethod(t *testing.T) {
+	// Even if a header were present, the wait does not clear it: no retry, no wait carried.
+	for _, headers := range [][]string{nil, {"Retry-After", "2"}} {
+		c, tr, ft := fixtureClient(t, Config{}, respondFresh(429, reauthLimit, headers...), respondFresh(200, verificationJSON))
+		_, err := c.Verifications.Get(context.Background(), vid)
+		var apiErr *APIError
+		if !errors.As(err, &apiErr) || !errors.Is(err, ErrRateLimited) || apiErr.RetryAfter != 0 || len(tr.Seen()) != 1 || len(ft.Sleeps()) != 0 {
+			t.Errorf("headers %v: %v, %d requests", headers, err, len(tr.Seen()))
+		}
+	}
+}

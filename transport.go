@@ -20,8 +20,6 @@ import (
 )
 
 const (
-	// maxRetryAfter is the longest Retry-After a call waits for; a longer one is returned at once.
-	maxRetryAfter = 60 * time.Second
 	// secondWaitMargin is added to a wait for the next second, because a timer can wake early.
 	secondWaitMargin = 50 * time.Millisecond
 	// maxResponseBytes caps how much of a JSON or error answer is read.
@@ -32,7 +30,7 @@ const (
 	codeIdempotencyInProgress = "IDEMPOTENCY_KEY_IN_PROGRESS"
 	codeTimestampOutOfRange   = "TIMESTAMP_OUT_OF_RANGE"
 	codeReplayedRequest       = "REPLAYED_REQUEST"
-	codeRateLimit             = "RATE_LIMIT"
+	codeReauthRateLimited     = "REAUTH_RATE_LIMITED"
 )
 
 // RequestOption changes one call.
@@ -292,8 +290,9 @@ func (c *core) apiError(cl *call, resp *response, retryAfter time.Duration) *API
 // server's clock and is resent once. Neither resend counts against RetryAttempts.
 //
 // Every attempt is stamped and signed anew. A 429 waits for its Retry-After when it is at
-// most 60 s (a longer one is returned at once), else for the linear backoff;
-// REAUTH_RATE_LIMITED is returned at once, as waiting does not clear it.
+// most the cap (Config.RetryAfterCap, 60 s by default; a longer one is returned at once),
+// else, without Retry-After, for the linear backoff, on every method. REAUTH_RATE_LIMITED
+// is returned at once with no wait, as waiting does not clear it.
 func (c *core) send(ctx context.Context, cl *call) (*response, error) {
 	max := c.retryAttempts
 	if max < 1 {
@@ -372,7 +371,7 @@ func (c *core) send(ctx context.Context, cl *call) (*response, error) {
 			retryAfter, hasRetryAfter = c.retryAfter(resp.header)
 		}
 
-		if inProgress && !isLast && (!hasRetryAfter || retryAfter <= maxRetryAfter) {
+		if inProgress && !isLast && (!hasRetryAfter || retryAfter <= c.retryAfterCap) {
 			wait := backoff
 			if hasRetryAfter {
 				wait = retryAfter
@@ -388,7 +387,7 @@ func (c *core) send(ctx context.Context, cl *call) (*response, error) {
 			retryableStatus = resp.status == http.StatusRequestTimeout || resp.status == http.StatusTooManyRequests ||
 				resp.status >= 500 && resp.status < 600
 		}
-		if retryableStatus && !isLast && (resp.status != http.StatusTooManyRequests || retryable429(hasRetryAfter, retryAfter, code)) {
+		if retryableStatus && !isLast && (resp.status != http.StatusTooManyRequests || c.retryable429(hasRetryAfter, retryAfter, code)) {
 			wait := backoff
 			if hasRetryAfter {
 				wait = retryAfter
@@ -400,7 +399,7 @@ func (c *core) send(ctx context.Context, cl *call) (*response, error) {
 		}
 
 		var ra time.Duration
-		if hasRetryAfter {
+		if hasRetryAfter && code != codeReauthRateLimited {
 			ra = retryAfter
 		}
 		return nil, c.apiError(cl, resp, ra)
@@ -409,14 +408,17 @@ func (c *core) send(ctx context.Context, cl *call) (*response, error) {
 	return nil, &TransportError{Method: method, Path: c.path(cl), Err: errors.New("no attempt was made")}
 }
 
-// retryable429 says whether a 429 is worth repeating. One that names Retry-After is, when
-// the wait is within the cap. Without it, only the per-minute limiter's RATE_LIMIT (or a
-// body that names no code) is: a code such as REAUTH_RATE_LIMITED clears over 24 hours.
-func retryable429(hasRetryAfter bool, retryAfter time.Duration, code string) bool {
-	if hasRetryAfter {
-		return retryAfter <= maxRetryAfter
+// retryable429 says whether a 429 is worth repeating, on every method. One that names
+// Retry-After is, when the wait is within the cap; one without it is, with the backoff. The
+// exception is REAUTH_RATE_LIMITED, which clears over 24 hours: waiting seconds cannot help.
+func (c *core) retryable429(hasRetryAfter bool, retryAfter time.Duration, code string) bool {
+	if code == codeReauthRateLimited {
+		return false
 	}
-	return code == "" || code == codeRateLimit
+	if hasRetryAfter {
+		return retryAfter <= c.retryAfterCap
+	}
+	return true
 }
 
 // download fetches a binary endpoint without decoding or buffering the body. It never

@@ -14,6 +14,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"net"
 	"net/http"
@@ -23,6 +24,7 @@ import (
 	"reflect"
 	"runtime"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -50,6 +52,8 @@ var runners = map[string]fixtureKind{
 	"error.transport":  runErrorTransport,
 	"webhook.verify":   runWebhookVerify,
 	"webhook.sign":     runWebhookSign,
+	"retry.sequence":   runRetrySequence,
+	"path.segment":     runPathSegment,
 }
 
 // namedSkips are kinds of a SHOULD feature that this SDK does not implement, listed in
@@ -59,9 +63,7 @@ var namedSkips = map[string]bool{}
 // pendingKinds are kinds whose runner a later task of the work writes; the last task
 // deletes this table.
 var pendingKinds = map[string]bool{
-	"retry.sequence":     true,
 	"pagination.iterate": true,
-	"path.segment":       true,
 }
 
 type manifest struct {
@@ -533,7 +535,10 @@ func fixtureClient(t testing.TB, cfg Config, steps ...step) (*Client, *scriptTra
 	t.Helper()
 	tr := &scriptTransport{steps: steps}
 	ft := &fakeTime{now: time.Unix(fixtureClock, 0)}
-	cfg.APIKey, cfg.SecretKey = testAPIKey, fixtureSecret
+	cfg.APIKey = testAPIKey
+	if cfg.SecretKey == "" {
+		cfg.SecretKey = fixtureSecret
+	}
 	cfg.HTTPClient = &http.Client{Transport: tr}
 	cfg.Clock = ft.Now
 	c, err := NewClient(cfg)
@@ -797,5 +802,285 @@ func runWebhookSign(t testing.TB, file, c map[string]any) {
 	}
 	if ev.DeliveryID != got {
 		t.Fatalf("the event's delivery id %q, the header %q", ev.DeliveryID, got)
+	}
+}
+
+/* ------------------------------------------------------------------------
+ * Operations by their OpenAPI id
+ * ---------------------------------------------------------------------- */
+
+func argString(t testing.TB, args map[string]any, name string) string {
+	t.Helper()
+	s, ok := args[name].(string)
+	if !ok {
+		t.Fatalf("the operation needs the argument %q: %v", name, args)
+	}
+	return s
+}
+
+// callOperation makes the call a fixture names. A required argument the fixture does not
+// give gets a valid value of the runner's choice.
+func callOperation(t testing.TB, ctx context.Context, c *Client, op string, args map[string]any, idempotencyKey string) error {
+	t.Helper()
+	var opts []RequestOption
+	if idempotencyKey != "" {
+		opts = append(opts, WithIdempotencyKey(idempotencyKey))
+	}
+	switch op {
+	case "getVerification":
+		_, err := c.Verifications.Get(ctx, argString(t, args, "verification"))
+		return err
+	case "createVerification":
+		_, err := c.Verifications.Create(ctx, CreateVerificationParams{}, opts...)
+		return err
+	case "submitVerification":
+		return c.Verifications.Submit(ctx, argString(t, args, "verification"))
+	case "deleteWebhookSubscription":
+		return c.WebhookSubscriptions.Delete(ctx, argString(t, args, "subscription"))
+	case "erasePersonalData":
+		_, err := c.Verifications.ErasePersonalData(ctx, argString(t, args, "verification"), ErasePersonalDataParams{ReasonCode: ErasureTestData})
+		return err
+	case "downloadVerificationMedia":
+		body, err := c.Verifications.DownloadMedia(ctx, argString(t, args, "verification"), argString(t, args, "media"))
+		if err == nil {
+			_, _ = io.Copy(io.Discard, body)
+			_ = body.Close()
+		}
+		return err
+	}
+	t.Fatalf("unknown operation %q", op)
+	return nil
+}
+
+/* ------------------------------------------------------------------------
+ * retry.sequence
+ * ---------------------------------------------------------------------- */
+
+// gapLog records, per gap between two requests, the sum of the sleeps in it.
+type gapLog struct {
+	mu   sync.Mutex
+	gaps []time.Duration // gaps[i] is the sleep after request i and before request i+1 (or the end)
+}
+
+func (g *gapLog) request() {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.gaps = append(g.gaps, 0)
+}
+
+func (g *gapLog) sleep(d time.Duration) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if len(g.gaps) > 0 {
+		g.gaps[len(g.gaps)-1] += d
+	}
+}
+
+func (g *gapLog) all() []time.Duration {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return append([]time.Duration(nil), g.gaps...)
+}
+
+// startsUncountedResend reports whether a scripted answer is a 401 the SDK resends once
+// without counting it as an attempt.
+func startsUncountedResend(t testing.TB, st map[string]any) bool {
+	t.Helper()
+	resp, ok := st["response"].(map[string]any)
+	if !ok || fint(t, resp, "status") != 401 {
+		return false
+	}
+	code := parseErrorBody([]byte(fstr(t, resp, "body"))).code()
+	return code == codeReplayedRequest || code == codeTimestampOutOfRange
+}
+
+func runRetrySequence(t testing.TB, file, c map[string]any) {
+	t.Helper()
+	defaults := fmap(t, file, "defaults")
+	maxAttempts, capSeconds := fint(t, defaults, "max_attempts"), fint(t, defaults, "retry_after_cap")
+	if cfg, ok := c["config"].(map[string]any); ok {
+		if _, has := cfg["max_attempts"]; has {
+			maxAttempts = fint(t, cfg, "max_attempts")
+		}
+		if _, has := cfg["retry_after_cap"]; has {
+			capSeconds = fint(t, cfg, "retry_after_cap")
+		}
+	}
+	op := fstr(t, c, "operation")
+	operation := fmap(t, fmap(t, file, "operations"), op)
+	keyed, _ := operation["keyed"].(bool)
+	caseKey, _ := c["idempotency_key"].(string)
+
+	log := &gapLog{}
+	var steps []step
+	rawSteps := flist(t, c, "steps")
+	for _, raw := range rawSteps {
+		st, ok := raw.(map[string]any)
+		if !ok {
+			t.Fatal("a step is not an object")
+		}
+		var inner step
+		switch {
+		case st["response"] != nil:
+			inner = responseStep(t, fmap(t, st, "response"))
+		case st["success"] != nil:
+			inner = responseStep(t, fmap(t, operation, "success"))
+		case st["transport"] != nil:
+			inner = failWith(transportErrorFor(t, fstr(t, st, "transport")))
+		default:
+			t.Fatalf("unknown step %v", st)
+		}
+		steps = append(steps, step{fn: func(r *http.Request) (*http.Response, error) {
+			log.request()
+			if inner.err != nil {
+				return nil, inner.err
+			}
+			return inner.fn(r)
+		}})
+	}
+	client, tr, ft := fixtureClient(t, Config{RetryAttempts: int(maxAttempts), RetryAfterCap: time.Duration(capSeconds) * time.Second}, steps...)
+	client.core.sleep = func(ctx context.Context, d time.Duration) error {
+		if err := ft.Sleep(ctx, d); err != nil {
+			return err
+		}
+		log.sleep(d)
+		return nil
+	}
+
+	err := callOperation(t, context.Background(), client, op, fmap(t, operation, "args"), caseKey)
+	expect := fmap(t, c, "expect")
+	seen := tr.Seen()
+
+	if int64(len(seen)) != fint(t, expect, "attempts") {
+		t.Fatalf("%d requests, want %d", len(seen), fint(t, expect, "attempts"))
+	}
+	// The recorded wait of a gap is the sum of all sleeps between two requests. The gap after
+	// an answer that starts an uncounted resend is not compared; none follows the last request.
+	gaps := log.all()
+	if len(gaps) != len(seen) {
+		t.Fatalf("%d gaps for %d requests", len(gaps), len(seen))
+	}
+	if gaps[len(gaps)-1] != 0 {
+		t.Fatalf("the SDK slept %v after its last request", gaps[len(gaps)-1])
+	}
+	var counted []time.Duration
+	for i := 0; i < len(gaps)-1; i++ {
+		if st, ok := rawSteps[i].(map[string]any); ok && startsUncountedResend(t, st) {
+			continue
+		}
+		counted = append(counted, gaps[i])
+	}
+	waits := flist(t, expect, "waits")
+	if len(counted) != len(waits) {
+		t.Fatalf("waits %v, want %v", counted, waits)
+	}
+	isRead := fstr(t, operation, "method") == "GET"
+	for i, want := range waits {
+		got := counted[i]
+		if s, ok := want.(string); ok {
+			if s != "backoff" || got <= 0 {
+				t.Fatalf("wait %d: %v, want a backoff above zero", i, got)
+			}
+			continue
+		}
+		n, err := want.(json.Number).Int64()
+		if err != nil {
+			t.Fatal(err)
+		}
+		exact := time.Duration(n) * time.Second
+		if isRead && got != exact || !isRead && (got < exact || got > exact+1100*time.Millisecond) {
+			t.Fatalf("wait %d: %v, want %v (a read waits exactly, another method up to 1.1 s more)", i, got, exact)
+		}
+	}
+
+	outcome := fmap(t, expect, "outcome")
+	if fstr(t, outcome, "result") == "success" {
+		if err != nil {
+			t.Fatalf("want success, got %v", err)
+		}
+	} else {
+		assertErrorKind(t, err, outcome)
+	}
+
+	var lastTimestamp int64
+	var firstKey string
+	for i, r := range seen {
+		if r.Header.Get("X-HMAC-Signature") == "" {
+			t.Fatalf("request %d is not signed", i)
+		}
+		ts, perr := strconv.ParseInt(r.Header.Get("X-Timestamp"), 10, 64)
+		if perr != nil || ts <= lastTimestamp {
+			t.Fatalf("request %d: X-Timestamp %q is not later than the one before (%d)", i, r.Header.Get("X-Timestamp"), lastTimestamp)
+		}
+		lastTimestamp = ts
+		key := r.Header.Get("Idempotency-Key")
+		switch {
+		case !keyed && key != "":
+			t.Fatalf("request %d carries an Idempotency-Key on an operation that has none", i)
+		case keyed && key == "":
+			t.Fatalf("request %d has no Idempotency-Key", i)
+		case keyed && caseKey != "" && key != caseKey:
+			t.Fatalf("request %d: key %q, want %q", i, key, caseKey)
+		case keyed && i == 0:
+			firstKey = key
+		case keyed && key != firstKey:
+			t.Fatalf("request %d: key %q changed from %q", i, key, firstKey)
+		}
+	}
+}
+
+/* ------------------------------------------------------------------------
+ * path.segment
+ * ---------------------------------------------------------------------- */
+
+func runPathSegment(t testing.TB, file, c map[string]any) {
+	t.Helper()
+	op := fstr(t, c, "operation")
+	operation := fmap(t, fmap(t, file, "operations"), op)
+	method := fstr(t, operation, "method")
+	var success step
+	switch op {
+	case "getVerification":
+		success = respondFresh(200, verificationJSON)
+	case "downloadVerificationMedia":
+		success = respondFresh(200, "image-bytes", "Content-Type", "image/jpeg")
+	case "deleteWebhookSubscription":
+		success = respondFresh(204, "")
+	default:
+		success = respondFresh(200, "")
+	}
+	secret := fstr(t, file, "secret")
+	client, tr, _ := fixtureClient(t, Config{RetryAttempts: 1, SecretKey: secret}, success)
+	err := callOperation(t, context.Background(), client, op, fmap(t, c, "args"), "")
+	expect := fmap(t, c, "expect")
+	seen := tr.Seen()
+
+	if rejected, _ := expect["rejected"].(bool); rejected {
+		var cfgErr *ConfigError
+		if !errors.As(err, &cfgErr) || !errors.Is(err, ErrProofAge) {
+			t.Fatalf("want the SDK's argument error, got %T %v", err, err)
+		}
+		if len(seen) != 0 {
+			t.Fatalf("%d requests were sent for a refused id", len(seen))
+		}
+		return
+	}
+	// This SDK encodes every id, so it sends every case, those that may be refused included.
+	if err != nil {
+		t.Fatalf("the call failed: %v", err)
+	}
+	if len(seen) != 1 {
+		t.Fatalf("%d requests, want 1", len(seen))
+	}
+	r := seen[0]
+	if want := fstr(t, expect, "path"); r.RequestURI != want {
+		t.Fatalf("path %q, want %q", r.RequestURI, want)
+	}
+	canonical := r.Header.Get("X-Timestamp") + "." + method + r.RequestURI
+	if got, want := r.Header.Get("X-HMAC-Signature"), signature.HMACHex(secret, []byte(canonical)); got != want {
+		t.Fatalf("the signature is not over the path that was sent: %s, want %s", got, want)
+	}
+	if r.Method != method {
+		t.Fatalf("method %s, want %s", r.Method, method)
 	}
 }
