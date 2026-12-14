@@ -1,0 +1,358 @@
+{
+  "version": 1,
+  "operation": "getVerification",
+  "args": {
+    "verification": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b"
+  },
+  "cases": [
+    {
+      "kind": "error.response",
+      "name": "400 with an error object",
+      "response": {
+        "status": 400,
+        "headers": {},
+        "body": "{\"error\":{\"code\":\"IDEMPOTENCY_KEY_INVALID\",\"message\":\"Idempotency-Key must be 1 to 255 printable ASCII characters\"}}"
+      },
+      "expect": {
+        "error_kind": "bad_request",
+        "status": 400,
+        "code": "IDEMPOTENCY_KEY_INVALID"
+      }
+    },
+    {
+      "kind": "error.response",
+      "name": "401 invalid signature",
+      "response": {
+        "status": 401,
+        "headers": {},
+        "body": "{\"error\":{\"code\":\"INVALID_SIGNATURE\",\"message\":\"HMAC signature is invalid\"}}"
+      },
+      "expect": {
+        "error_kind": "authentication",
+        "status": 401,
+        "code": "INVALID_SIGNATURE"
+      }
+    },
+    {
+      "kind": "error.response",
+      "name": "401 invalid API key",
+      "response": {
+        "status": 401,
+        "headers": {},
+        "body": "{\"error\":{\"code\":\"INVALID_API_KEY\",\"message\":\"API key is invalid\"}}"
+      },
+      "expect": {
+        "error_kind": "authentication",
+        "status": 401,
+        "code": "INVALID_API_KEY"
+      }
+    },
+    {
+      "kind": "error.response",
+      "name": "402 with a flat body",
+      "response": {
+        "status": 402,
+        "headers": {},
+        "body": "{\"code\":\"PAYMENT_METHOD_REQUIRED\",\"message\":\"A payment method is required to create verifications.\",\"free_verifications_remaining\":0,\"trial_ends_at\":\"2026-04-03T12:00:00+00:00\",\"trial_active\":false}"
+      },
+      "expect": {
+        "error_kind": "payment_required",
+        "status": 402,
+        "code": "PAYMENT_METHOD_REQUIRED"
+      }
+    },
+    {
+      "kind": "error.response",
+      "name": "403 workspace suspended",
+      "response": {
+        "status": 403,
+        "headers": {},
+        "body": "{\"error\":{\"code\":\"WORKSPACE_SUSPENDED\",\"message\":\"Workspace is suspended\"}}"
+      },
+      "expect": {
+        "error_kind": "permission",
+        "status": 403,
+        "code": "WORKSPACE_SUSPENDED"
+      }
+    },
+    {
+      "kind": "error.response",
+      "name": "403 verification mismatch",
+      "response": {
+        "status": 403,
+        "headers": {},
+        "body": "{\"error\":{\"code\":\"VERIFICATION_MISMATCH\",\"message\":\"Access denied to this verification.\"}}"
+      },
+      "expect": {
+        "error_kind": "permission",
+        "status": 403,
+        "code": "VERIFICATION_MISMATCH"
+      }
+    },
+    {
+      "kind": "error.response",
+      "name": "403 with a code added later",
+      "response": {
+        "status": 403,
+        "headers": {},
+        "body": "{\"error\":{\"code\":\"A_CODE_ADDED_LATER\",\"message\":\"Something this SDK version has never seen.\"}}"
+      },
+      "expect": {
+        "error_kind": "permission",
+        "status": 403,
+        "code": "A_CODE_ADDED_LATER"
+      }
+    },
+    {
+      "kind": "error.response",
+      "name": "404 with a message only",
+      "response": {
+        "status": 404,
+        "headers": {},
+        "body": "{\"message\":\"Resource not found\"}"
+      },
+      "expect": {
+        "error_kind": "not_found",
+        "status": 404,
+        "code": null
+      }
+    },
+    {
+      "kind": "error.response",
+      "name": "404 with an error object",
+      "response": {
+        "status": 404,
+        "headers": {},
+        "body": "{\"error\":{\"code\":\"MEDIA_NOT_FOUND\",\"message\":\"Media not found.\"}}"
+      },
+      "expect": {
+        "error_kind": "not_found",
+        "status": 404,
+        "code": "MEDIA_NOT_FOUND"
+      }
+    },
+    {
+      "kind": "error.response",
+      "name": "409 idempotency key reused",
+      "response": {
+        "status": 409,
+        "headers": {},
+        "body": "{\"error\":{\"code\":\"IDEMPOTENCY_KEY_REUSED\",\"message\":\"This Idempotency-Key was already used for a different request. Use a new key for a new request\"}}"
+      },
+      "expect": {
+        "error_kind": "conflict",
+        "status": 409,
+        "code": "IDEMPOTENCY_KEY_REUSED"
+      }
+    },
+    {
+      "kind": "error.response",
+      "name": "409 still processing",
+      "response": {
+        "status": 409,
+        "headers": {
+          "Retry-After": "3"
+        },
+        "body": "{\"error\":{\"code\":\"VERIFICATION_PROCESSING\",\"message\":\"The verification is still being finalised. Retry shortly.\"}}"
+      },
+      "expect": {
+        "error_kind": "conflict",
+        "status": 409,
+        "code": "VERIFICATION_PROCESSING"
+      }
+    },
+    {
+      "kind": "error.response",
+      "name": "422 with field errors only",
+      "response": {
+        "status": 422,
+        "headers": {},
+        "body": "{\"message\":\"The limit field must not be greater than 100.\",\"errors\":{\"limit\":[\"The limit field must not be greater than 100.\"]}}"
+      },
+      "expect": {
+        "error_kind": "validation",
+        "status": 422,
+        "code": null,
+        "field_errors": {
+          "limit": [
+            "The limit field must not be greater than 100."
+          ]
+        }
+      }
+    },
+    {
+      "kind": "error.response",
+      "name": "422 with an error object",
+      "response": {
+        "status": 422,
+        "headers": {},
+        "body": "{\"error\":{\"code\":\"MISSING_REQUIRED_MEDIA\",\"message\":\"All required media must be uploaded before submitting.\"}}"
+      },
+      "expect": {
+        "error_kind": "validation",
+        "status": 422,
+        "code": "MISSING_REQUIRED_MEDIA"
+      }
+    },
+    {
+      "kind": "error.response",
+      "name": "422 with a flat body",
+      "response": {
+        "status": 422,
+        "headers": {},
+        "body": "{\"code\":\"FACE_NOT_FOUND\",\"message\":\"Face validation failed. Please upload a clear, well-lit selfie with your face fully visible.\"}"
+      },
+      "expect": {
+        "error_kind": "validation",
+        "status": 422,
+        "code": "FACE_NOT_FOUND"
+      }
+    },
+    {
+      "kind": "error.response",
+      "name": "422 with a code and field errors",
+      "response": {
+        "status": 422,
+        "headers": {},
+        "body": "{\"error\":{\"code\":\"VALIDATION_ERROR\",\"message\":\"The reason code field is required.\"},\"errors\":{\"reason_code\":[\"The reason code field is required.\"]}}"
+      },
+      "expect": {
+        "error_kind": "validation",
+        "status": 422,
+        "code": "VALIDATION_ERROR",
+        "field_errors": {
+          "reason_code": [
+            "The reason code field is required."
+          ]
+        }
+      }
+    },
+    {
+      "kind": "error.response",
+      "name": "429 rate limit with Retry-After",
+      "response": {
+        "status": 429,
+        "headers": {
+          "Retry-After": "17",
+          "X-RateLimit-Limit": "60",
+          "X-RateLimit-Remaining": "0",
+          "X-RateLimit-Reset": "1795049095"
+        },
+        "body": "{\"error\":{\"code\":\"RATE_LIMIT\",\"message\":\"Too many requests. Please try again later.\"}}"
+      },
+      "expect": {
+        "error_kind": "rate_limit",
+        "status": 429,
+        "code": "RATE_LIMIT",
+        "retry_after": 17
+      }
+    },
+    {
+      "kind": "error.response",
+      "name": "429 re-check limit without Retry-After",
+      "response": {
+        "status": 429,
+        "headers": {},
+        "body": "{\"error\":{\"code\":\"REAUTH_RATE_LIMITED\",\"message\":\"Too many re-checks for this reference verification in 24 hours.\"}}"
+      },
+      "expect": {
+        "error_kind": "rate_limit",
+        "status": 429,
+        "code": "REAUTH_RATE_LIMITED",
+        "retry_after": null
+      }
+    },
+    {
+      "kind": "error.response",
+      "name": "500 with a message only",
+      "response": {
+        "status": 500,
+        "headers": {},
+        "body": "{\"message\":\"Server Error\"}"
+      },
+      "expect": {
+        "error_kind": "server",
+        "status": 500,
+        "code": null
+      }
+    },
+    {
+      "kind": "error.response",
+      "name": "502 with an HTML body",
+      "response": {
+        "status": 502,
+        "headers": {
+          "Content-Type": "text/html"
+        },
+        "body": "<html><body><h1>502 Bad Gateway</h1></body></html>"
+      },
+      "expect": {
+        "error_kind": "server",
+        "status": 502,
+        "code": null
+      }
+    },
+    {
+      "kind": "error.response",
+      "name": "503 erasure failed",
+      "response": {
+        "status": 503,
+        "headers": {
+          "Retry-After": "3"
+        },
+        "body": "{\"error\":{\"code\":\"ERASURE_FAILED\",\"message\":\"The erasure could not be completed and nothing was erased. It is safe to retry.\"}}"
+      },
+      "expect": {
+        "error_kind": "server",
+        "status": 503,
+        "code": "ERASURE_FAILED"
+      }
+    },
+    {
+      "kind": "error.response",
+      "name": "418 is the base error",
+      "response": {
+        "status": 418,
+        "headers": {
+          "Content-Type": "text/plain"
+        },
+        "body": "I'm a teapot"
+      },
+      "expect": {
+        "error_kind": "base",
+        "status": 418,
+        "code": null
+      }
+    },
+    {
+      "kind": "error.response",
+      "name": "500 with an empty body",
+      "response": {
+        "status": 500,
+        "headers": {},
+        "body": ""
+      },
+      "expect": {
+        "error_kind": "server",
+        "status": 500,
+        "code": null
+      }
+    },
+    {
+      "kind": "error.transport",
+      "name": "the request never left",
+      "transport": "not_sent",
+      "expect": {
+        "error_kind": "network"
+      }
+    },
+    {
+      "kind": "error.transport",
+      "name": "the request may have arrived",
+      "transport": "sent",
+      "expect": {
+        "error_kind": "network"
+      }
+    }
+  ]
+}

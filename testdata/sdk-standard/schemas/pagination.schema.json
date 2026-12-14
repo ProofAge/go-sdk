@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "pagination.json",
+  "type": "object",
+  "required": ["version", "operation", "item_template", "cases"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {"const": 1},
+    "operation": {"const": "listVerifications"},
+    "item_template": {"type": "object", "required": ["id"]},
+    "cases": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/iterate"}}
+  },
+  "$defs": {
+    "strings": {"type": "object", "additionalProperties": {"type": "string"}},
+    "iterate": {
+      "type": "object",
+      "required": ["kind", "name", "params", "pages", "take", "expect"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {"const": "pagination.iterate"},
+        "name": {"type": "string", "minLength": 1},
+        "note": {"type": "string"},
+        "params": {"$ref": "#/$defs/strings"},
+        "pages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["ids", "next_cursor"],
+            "additionalProperties": false,
+            "properties": {
+              "ids": {"type": "array", "items": {"type": "string", "minLength": 1}},
+              "next_cursor": {"type": ["string", "null"]}
+            }
+          }
+        },
+        "take": {"type": ["integer", "null"], "minimum": 1},
+        "expect": {
+          "type": "object",
+          "required": ["ids", "queries"],
+          "additionalProperties": false,
+          "properties": {
+            "ids": {"type": "array", "items": {"type": "string"}},
+            "queries": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/strings"}}
+          }
+        }
+      }
+    }
+  }
+}

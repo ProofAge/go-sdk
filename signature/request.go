@@ -5,7 +5,7 @@
 // net/url, so it also builds for wasip1 and TinyGo, and every algorithm in it
 // (HMAC-SHA256, SHA-256) is approved for Go's FIPS 140-3 mode.
 //
-// The golden vectors in testdata/hmac-vectors.json are shared by every ProofAge
+// The golden vectors in testdata/sdk-standard/fixtures/hmac-vectors.json are shared by every ProofAge
 // SDK and by the API's own test suite.
 package signature
 

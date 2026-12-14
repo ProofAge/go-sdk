@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "path-encoding.json",
+  "type": "object",
+  "required": ["version", "secret", "operations", "cases"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {"const": 1},
+    "secret": {"type": "string", "minLength": 1},
+    "operations": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["method", "template"],
+        "additionalProperties": false,
+        "properties": {
+          "method": {"enum": ["GET", "POST", "DELETE"]},
+          "template": {"type": "string", "pattern": "^/v1/"}
+        }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["kind", "name", "operation", "args", "expect"],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {"const": "path.segment"},
+          "name": {"type": "string", "minLength": 1},
+          "note": {"type": "string"},
+          "operation": {"type": "string", "minLength": 1},
+          "args": {"type": "object", "additionalProperties": {"type": "string"}},
+          "expect": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": ["path", "may_reject"],
+                "additionalProperties": false,
+                "properties": {"path": {"type": "string", "pattern": "^/v1/"}, "may_reject": {"type": "boolean"}}
+              },
+              {
+                "type": "object",
+                "required": ["rejected"],
+                "additionalProperties": false,
+                "properties": {"rejected": {"const": true}}
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

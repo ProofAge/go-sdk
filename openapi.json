@@ -4022,6 +4022,312 @@
       }
     }
   },
+  "x-proofage": {
+    "reasons": [
+      {
+        "code": "aml.blocklist.face_match",
+        "outcome": "declined",
+        "scope": "aml"
+      },
+      {
+        "code": "aml.blocklist.device_match",
+        "outcome": "declined",
+        "scope": "aml"
+      },
+      {
+        "code": "selfie.spoof.screen_suspected",
+        "outcome": "declined",
+        "scope": "selfie"
+      },
+      {
+        "code": "selfie.spoof.print_suspected",
+        "outcome": "declined",
+        "scope": "selfie"
+      },
+      {
+        "code": "selfie.spoof.non_human_suspected",
+        "outcome": "declined",
+        "scope": "selfie"
+      },
+      {
+        "code": "selfie.spoof.injection_suspected",
+        "outcome": "declined",
+        "scope": "selfie"
+      },
+      {
+        "code": "selfie.liveness.failed",
+        "outcome": "declined",
+        "scope": "selfie"
+      },
+      {
+        "code": "selfie.capture.not_attempted",
+        "outcome": "declined",
+        "scope": "selfie"
+      },
+      {
+        "code": "document.front.spoof.screen_suspected",
+        "outcome": "declined",
+        "scope": "document.front"
+      },
+      {
+        "code": "document.front.spoof.print_suspected",
+        "outcome": "declined",
+        "scope": "document.front"
+      },
+      {
+        "code": "document.front.spoof.photo_suspected",
+        "outcome": "declined",
+        "scope": "document.front"
+      },
+      {
+        "code": "document.back.spoof.screen_suspected",
+        "outcome": "declined",
+        "scope": "document.back"
+      },
+      {
+        "code": "document.back.spoof.print_suspected",
+        "outcome": "declined",
+        "scope": "document.back"
+      },
+      {
+        "code": "document.back.spoof.photo_suspected",
+        "outcome": "declined",
+        "scope": "document.back"
+      },
+      {
+        "code": "document.front.tampering.suspected",
+        "outcome": "declined",
+        "scope": "document.front"
+      },
+      {
+        "code": "document.front.tampering.text_overlay_suspected",
+        "outcome": "declined",
+        "scope": "document.front"
+      },
+      {
+        "code": "document.front.tampering.portrait_replaced_suspected",
+        "outcome": "declined",
+        "scope": "document.front"
+      },
+      {
+        "code": "document.back.tampering.suspected",
+        "outcome": "declined",
+        "scope": "document.back"
+      },
+      {
+        "code": "document.ai.not_a_document",
+        "outcome": "declined",
+        "scope": "document"
+      },
+      {
+        "code": "document.specimen.detected",
+        "outcome": "declined",
+        "scope": "document"
+      },
+      {
+        "code": "document.face.mismatch",
+        "outcome": "declined",
+        "scope": "document"
+      },
+      {
+        "code": "document.face.match_insufficient_quality",
+        "outcome": "resubmission",
+        "scope": "document"
+      },
+      {
+        "code": "document.front.face.not_found",
+        "outcome": "resubmission",
+        "scope": "document.front"
+      },
+      {
+        "code": "selfie.face.not_found",
+        "outcome": "resubmission",
+        "scope": "selfie"
+      },
+      {
+        "code": "selfie.face.multiple_detected",
+        "outcome": "resubmission",
+        "scope": "selfie"
+      },
+      {
+        "code": "verification.age_threshold.failed",
+        "outcome": "declined",
+        "scope": "verification"
+      },
+      {
+        "code": "document.fields.required_missing",
+        "outcome": "resubmission",
+        "scope": "document"
+      },
+      {
+        "code": "document.checks.not_provided",
+        "outcome": "declined",
+        "scope": "document"
+      },
+      {
+        "code": "document.birth_date.conflict",
+        "outcome": "resubmission",
+        "scope": "document"
+      },
+      {
+        "code": "document.expired",
+        "outcome": "resubmission",
+        "scope": "document"
+      },
+      {
+        "code": "verification.attempts.exhausted",
+        "outcome": "declined",
+        "scope": "verification"
+      },
+      {
+        "code": "selfie.face.not_clear",
+        "outcome": "resubmission",
+        "scope": "selfie"
+      },
+      {
+        "code": "selfie.face.occluded",
+        "outcome": "resubmission",
+        "scope": "selfie"
+      },
+      {
+        "code": "selfie.quality.lighting_poor",
+        "outcome": "resubmission",
+        "scope": "selfie"
+      },
+      {
+        "code": "selfie.quality.too_bright",
+        "outcome": "resubmission",
+        "scope": "selfie"
+      },
+      {
+        "code": "selfie.quality.too_tilted",
+        "outcome": "resubmission",
+        "scope": "selfie"
+      },
+      {
+        "code": "selfie.quality.poor",
+        "outcome": "resubmission",
+        "scope": "selfie"
+      },
+      {
+        "code": "selfie.quality.screen_attack_suspected",
+        "outcome": "resubmission",
+        "scope": "selfie"
+      },
+      {
+        "code": "selfie.quality.spoof_suspected",
+        "outcome": "resubmission",
+        "scope": "selfie"
+      },
+      {
+        "code": "selfie.framing.not_fully_in_frame",
+        "outcome": "resubmission",
+        "scope": "selfie"
+      },
+      {
+        "code": "document.front.quality.screen_suspected",
+        "outcome": "resubmission",
+        "scope": "document.front"
+      },
+      {
+        "code": "document.back.quality.screen_suspected",
+        "outcome": "resubmission",
+        "scope": "document.back"
+      },
+      {
+        "code": "reference.face.mismatch",
+        "outcome": "declined",
+        "scope": "reference"
+      },
+      {
+        "code": "reference.unavailable",
+        "outcome": "declined",
+        "scope": "reference"
+      },
+      {
+        "code": "verification.processing.failed",
+        "outcome": "resubmission",
+        "scope": "verification"
+      },
+      {
+        "code": "selfie.liveness.unavailable",
+        "outcome": "declined",
+        "scope": "selfie"
+      },
+      {
+        "code": "selfie.liveness.incomplete",
+        "outcome": "resubmission",
+        "scope": "selfie"
+      },
+      {
+        "code": "selfie.liveness.not_completed",
+        "outcome": "resubmission",
+        "scope": "selfie"
+      }
+    ],
+    "statuses": [
+      {
+        "value": "created",
+        "final": false,
+        "filterable": true,
+        "subscribable": false
+      },
+      {
+        "value": "started",
+        "final": false,
+        "filterable": true,
+        "subscribable": false
+      },
+      {
+        "value": "submitted",
+        "final": false,
+        "filterable": true,
+        "subscribable": false
+      },
+      {
+        "value": "resubmission_requested",
+        "final": false,
+        "filterable": true,
+        "subscribable": true
+      },
+      {
+        "value": "approved",
+        "final": true,
+        "filterable": true,
+        "subscribable": true
+      },
+      {
+        "value": "declined",
+        "final": true,
+        "filterable": true,
+        "subscribable": true
+      },
+      {
+        "value": "abandoned",
+        "final": true,
+        "filterable": true,
+        "subscribable": true
+      },
+      {
+        "value": "expired",
+        "final": true,
+        "filterable": true,
+        "subscribable": true
+      },
+      {
+        "value": "review",
+        "final": false,
+        "filterable": true,
+        "subscribable": true
+      },
+      {
+        "value": "documents_required",
+        "final": false,
+        "filterable": false,
+        "subscribable": false
+      }
+    ]
+  },
   "webhooks": {
     "verificationDecision": {
       "post": {

@@ -1,0 +1,644 @@
+{
+  "version": 1,
+  "secret": "vector-secret-2026",
+  "api_key": "vector-api-key-2026",
+  "tolerance": 300,
+  "cases": [
+    {
+      "kind": "webhook.verify",
+      "name": "approved",
+      "now": 1795049078,
+      "headers": {
+        "X-HMAC-Signature": "6e3270403a0dd08347493d2098205b3f007cb5f5510d9e4d21ea62dd5c22987d",
+        "X-Timestamp": "1795049078",
+        "X-Auth-Client": "vector-api-key-2026",
+        "X-ProofAge-Webhook-Delivery-Id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+      },
+      "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"approved\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":null,\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
+      "expect": {
+        "valid": true,
+        "via": "raw",
+        "event": {
+          "verification_id": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
+          "event": "status.updated",
+          "status": "approved",
+          "reason": null,
+          "delivery_id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+        }
+      }
+    },
+    {
+      "kind": "webhook.verify",
+      "name": "declined with a reason",
+      "now": 1795049078,
+      "headers": {
+        "X-HMAC-Signature": "3a49bfde1b6f3e2eafe204c87027b857b455730b0e1dc11a6ad8ece445e5e60d",
+        "X-Timestamp": "1795049078",
+        "X-Auth-Client": "vector-api-key-2026",
+        "X-ProofAge-Webhook-Delivery-Id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+      },
+      "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"declined\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":\"document.face.mismatch\",\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
+      "expect": {
+        "valid": true,
+        "via": "raw",
+        "event": {
+          "verification_id": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
+          "event": "status.updated",
+          "status": "declined",
+          "reason": "document.face.mismatch",
+          "delivery_id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+        }
+      }
+    },
+    {
+      "kind": "webhook.verify",
+      "name": "resubmission with a reason",
+      "now": 1795049078,
+      "headers": {
+        "X-HMAC-Signature": "6414f0dfaa01c1b5ad03dd959adb7570afe622929941ab42a3828eeaefb2d660",
+        "X-Timestamp": "1795049078",
+        "X-Auth-Client": "vector-api-key-2026",
+        "X-ProofAge-Webhook-Delivery-Id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+      },
+      "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"resubmission_requested\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":\"selfie.face.not_clear\",\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
+      "expect": {
+        "valid": true,
+        "via": "raw",
+        "event": {
+          "verification_id": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
+          "event": "status.updated",
+          "status": "resubmission_requested",
+          "reason": "selfie.face.not_clear",
+          "delivery_id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+        }
+      }
+    },
+    {
+      "kind": "webhook.verify",
+      "name": "resubmission without a reason",
+      "now": 1795049078,
+      "headers": {
+        "X-HMAC-Signature": "41ba8e7860faad1b0732e2be7d776aabd9a98f8b40816f82212600db7b60b824",
+        "X-Timestamp": "1795049078",
+        "X-Auth-Client": "vector-api-key-2026",
+        "X-ProofAge-Webhook-Delivery-Id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+      },
+      "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"resubmission_requested\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":null,\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
+      "expect": {
+        "valid": true,
+        "via": "raw",
+        "event": {
+          "verification_id": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
+          "event": "status.updated",
+          "status": "resubmission_requested",
+          "reason": null,
+          "delivery_id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+        }
+      }
+    },
+    {
+      "kind": "webhook.verify",
+      "name": "data.updated is not a decision",
+      "now": 1795049078,
+      "headers": {
+        "X-HMAC-Signature": "32ee94f3af74c0d9b2e697a76e3af553fc4a598727de1b3c0304ab0ce4f71b3e",
+        "X-Timestamp": "1795049078",
+        "X-Auth-Client": "vector-api-key-2026",
+        "X-ProofAge-Webhook-Delivery-Id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+      },
+      "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"data.updated\",\"status\":\"approved\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":null,\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}},\"changed_fields\":[\"date_of_birth\"]}",
+      "expect": {
+        "valid": true,
+        "via": "raw",
+        "event": {
+          "verification_id": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
+          "event": "data.updated",
+          "status": "approved",
+          "reason": null,
+          "delivery_id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+        }
+      }
+    },
+    {
+      "kind": "webhook.verify",
+      "name": "no event key means status.updated",
+      "now": 1795049078,
+      "headers": {
+        "X-HMAC-Signature": "dbb8dcd73da71eb7b2fc4947c44a05fdee82f87107335d257912cc3df3e75d90",
+        "X-Timestamp": "1795049078",
+        "X-Auth-Client": "vector-api-key-2026",
+        "X-ProofAge-Webhook-Delivery-Id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+      },
+      "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"status\":\"approved\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":null,\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
+      "expect": {
+        "valid": true,
+        "via": "raw",
+        "event": {
+          "verification_id": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
+          "event": "status.updated",
+          "status": "approved",
+          "reason": null,
+          "delivery_id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+        }
+      }
+    },
+    {
+      "kind": "webhook.verify",
+      "name": "unknown status",
+      "now": 1795049078,
+      "headers": {
+        "X-HMAC-Signature": "fe6e598f0e8981751c70feb84d3d8878f986a207bab429c89b1a6250eac26984",
+        "X-Timestamp": "1795049078",
+        "X-Auth-Client": "vector-api-key-2026",
+        "X-ProofAge-Webhook-Delivery-Id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+      },
+      "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"held_for_something_new\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":null,\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
+      "expect": {
+        "valid": true,
+        "via": "raw",
+        "event": {
+          "verification_id": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
+          "event": "status.updated",
+          "status": "held_for_something_new",
+          "reason": null,
+          "delivery_id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+        },
+        "unknown": [
+          "status"
+        ]
+      }
+    },
+    {
+      "kind": "webhook.verify",
+      "name": "unknown reason",
+      "now": 1795049078,
+      "headers": {
+        "X-HMAC-Signature": "713ca06a057a3913c8018709589ed986e7fd76175e1f250a841ffcd533951ac9",
+        "X-Timestamp": "1795049078",
+        "X-Auth-Client": "vector-api-key-2026",
+        "X-ProofAge-Webhook-Delivery-Id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+      },
+      "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"declined\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":\"future.check.not_invented_yet\",\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
+      "expect": {
+        "valid": true,
+        "via": "raw",
+        "event": {
+          "verification_id": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
+          "event": "status.updated",
+          "status": "declined",
+          "reason": "future.check.not_invented_yet",
+          "delivery_id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+        },
+        "unknown": [
+          "reason"
+        ]
+      }
+    },
+    {
+      "kind": "webhook.verify",
+      "name": "unknown event",
+      "now": 1795049078,
+      "headers": {
+        "X-HMAC-Signature": "52d73035cdd1b894caf376f1f63a6b992d17bb883a79c8edc767036543bc64ce",
+        "X-Timestamp": "1795049078",
+        "X-Auth-Client": "vector-api-key-2026",
+        "X-ProofAge-Webhook-Delivery-Id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+      },
+      "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"something.new\",\"status\":\"approved\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":null,\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
+      "expect": {
+        "valid": true,
+        "via": "raw",
+        "event": {
+          "verification_id": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
+          "event": "something.new",
+          "status": "approved",
+          "reason": null,
+          "delivery_id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+        },
+        "unknown": [
+          "event"
+        ]
+      }
+    },
+    {
+      "kind": "webhook.verify",
+      "name": "lower-case header names",
+      "now": 1795049078,
+      "headers": {
+        "x-hmac-signature": "6e3270403a0dd08347493d2098205b3f007cb5f5510d9e4d21ea62dd5c22987d",
+        "x-timestamp": "1795049078",
+        "x-auth-client": "vector-api-key-2026",
+        "x-proofage-webhook-delivery-id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+      },
+      "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"approved\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":null,\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
+      "expect": {
+        "valid": true,
+        "via": "raw",
+        "event": {
+          "verification_id": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
+          "event": "status.updated",
+          "status": "approved",
+          "reason": null,
+          "delivery_id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+        }
+      }
+    },
+    {
+      "kind": "webhook.verify",
+      "name": "no delivery id header",
+      "now": 1795049078,
+      "headers": {
+        "X-HMAC-Signature": "6e3270403a0dd08347493d2098205b3f007cb5f5510d9e4d21ea62dd5c22987d",
+        "X-Timestamp": "1795049078",
+        "X-Auth-Client": "vector-api-key-2026"
+      },
+      "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"approved\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":null,\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
+      "expect": {
+        "valid": true,
+        "via": "raw",
+        "event": {
+          "verification_id": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
+          "event": "status.updated",
+          "status": "approved",
+          "reason": null,
+          "delivery_id": null
+        }
+      }
+    },
+    {
+      "kind": "webhook.verify",
+      "name": "the delivery id is not signed",
+      "now": 1795049078,
+      "headers": {
+        "X-HMAC-Signature": "6e3270403a0dd08347493d2098205b3f007cb5f5510d9e4d21ea62dd5c22987d",
+        "X-Timestamp": "1795049078",
+        "X-Auth-Client": "vector-api-key-2026",
+        "X-ProofAge-Webhook-Delivery-Id": "0199c4b2-0000-7000-8000-000000000001"
+      },
+      "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"approved\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":null,\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
+      "expect": {
+        "valid": true,
+        "via": "raw",
+        "event": {
+          "verification_id": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
+          "event": "status.updated",
+          "status": "approved",
+          "reason": null,
+          "delivery_id": "0199c4b2-0000-7000-8000-000000000001"
+        }
+      },
+      "note": "Same body and signature as the first case; only the delivery id header differs."
+    },
+    {
+      "kind": "webhook.verify",
+      "name": "re-serialised body verifies through the canonical form",
+      "now": 1795049078,
+      "headers": {
+        "X-HMAC-Signature": "a486f158d3527f19fc95147329fba655a4e06fce2912a2119a25d4c86cb1eb6d",
+        "X-Timestamp": "1795049078",
+        "X-Auth-Client": "vector-api-key-2026",
+        "X-ProofAge-Webhook-Delivery-Id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+      },
+      "body": "{\"verification_id\": \"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\", \"event\": \"status.updated\", \"status\": \"declined\", \"external_id\": \"user-123\", \"external_metadata\": {\"name\": \"Jürgen — café\", \"url\": \"https:\\/\\/example.com\\/a\"}, \"reason\": \"document.face.mismatch\", \"timestamp\": \"2026-11-19T00:44:38+00:00\", \"document\": {\"type\": \"passport\", \"issuing_country\": \"DE\", \"issuing_subdivision\": null, \"fields\": {\"first_name\": \"JANE\", \"last_name\": \"DOE\", \"date_of_birth\": \"1990-04-12\", \"document_number\": \"C01X00T47\"}}}",
+      "expect": {
+        "valid": true,
+        "via": "canonical",
+        "event": {
+          "verification_id": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
+          "event": "status.updated",
+          "status": "declined",
+          "reason": "document.face.mismatch",
+          "delivery_id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+        }
+      },
+      "note": "The body has spaces after separators and escaped slashes; the signature is over the compact form."
+    },
+    {
+      "kind": "webhook.verify",
+      "name": "non-ASCII and slashes signed as sent",
+      "now": 1795049078,
+      "headers": {
+        "X-HMAC-Signature": "a486f158d3527f19fc95147329fba655a4e06fce2912a2119a25d4c86cb1eb6d",
+        "X-Timestamp": "1795049078",
+        "X-Auth-Client": "vector-api-key-2026",
+        "X-ProofAge-Webhook-Delivery-Id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+      },
+      "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"declined\",\"external_id\":\"user-123\",\"external_metadata\":{\"name\":\"Jürgen — café\",\"url\":\"https://example.com/a\"},\"reason\":\"document.face.mismatch\",\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
+      "expect": {
+        "valid": true,
+        "via": "raw",
+        "event": {
+          "verification_id": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
+          "event": "status.updated",
+          "status": "declined",
+          "reason": "document.face.mismatch",
+          "delivery_id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+        }
+      }
+    },
+    {
+      "kind": "webhook.verify",
+      "name": "timestamp at the edge of the window",
+      "now": 1795049078,
+      "headers": {
+        "X-HMAC-Signature": "c846f357c01bccb66135adb3f1e3562fca27d3f265e1da3f34b66f8d3b1cde28",
+        "X-Timestamp": "1795048778",
+        "X-Auth-Client": "vector-api-key-2026",
+        "X-ProofAge-Webhook-Delivery-Id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+      },
+      "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"approved\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":null,\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
+      "expect": {
+        "valid": true,
+        "via": "raw",
+        "event": {
+          "verification_id": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
+          "event": "status.updated",
+          "status": "approved",
+          "reason": null,
+          "delivery_id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+        }
+      }
+    },
+    {
+      "kind": "webhook.verify",
+      "name": "timestamp one second past the window",
+      "now": 1795049078,
+      "headers": {
+        "X-HMAC-Signature": "32a262eb28c7942b917bfe248eabb16e19d6dc73f049e1794c5383378a0c7361",
+        "X-Timestamp": "1795048777",
+        "X-Auth-Client": "vector-api-key-2026",
+        "X-ProofAge-Webhook-Delivery-Id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+      },
+      "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"approved\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":null,\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
+      "expect": {
+        "valid": false,
+        "code": "TIMESTAMP_TOO_OLD"
+      }
+    },
+    {
+      "kind": "webhook.verify",
+      "name": "timestamp in the future past the window",
+      "now": 1795049078,
+      "headers": {
+        "X-HMAC-Signature": "f8eb3e4e919d05ee72d42a5d678f142f255403b48559626563c3c04c342a9589",
+        "X-Timestamp": "1795049379",
+        "X-Auth-Client": "vector-api-key-2026",
+        "X-ProofAge-Webhook-Delivery-Id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+      },
+      "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"approved\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":null,\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
+      "expect": {
+        "valid": false,
+        "code": "TIMESTAMP_TOO_OLD"
+      }
+    },
+    {
+      "kind": "webhook.verify",
+      "name": "a wider tolerance accepts it",
+      "now": 1795049078,
+      "tolerance": 600,
+      "headers": {
+        "X-HMAC-Signature": "32a262eb28c7942b917bfe248eabb16e19d6dc73f049e1794c5383378a0c7361",
+        "X-Timestamp": "1795048777",
+        "X-Auth-Client": "vector-api-key-2026",
+        "X-ProofAge-Webhook-Delivery-Id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+      },
+      "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"approved\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":null,\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
+      "expect": {
+        "valid": true,
+        "via": "raw",
+        "event": {
+          "verification_id": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
+          "event": "status.updated",
+          "status": "approved",
+          "reason": null,
+          "delivery_id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+        }
+      }
+    },
+    {
+      "kind": "webhook.verify",
+      "name": "a narrower tolerance refuses it",
+      "now": 1795049078,
+      "tolerance": 60,
+      "headers": {
+        "X-HMAC-Signature": "b69e78bc5e1180bc1aa8b30465f92de0aab654c67c242347db988abe658e9056",
+        "X-Timestamp": "1795049017",
+        "X-Auth-Client": "vector-api-key-2026",
+        "X-ProofAge-Webhook-Delivery-Id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+      },
+      "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"approved\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":null,\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
+      "expect": {
+        "valid": false,
+        "code": "TIMESTAMP_TOO_OLD"
+      }
+    },
+    {
+      "kind": "webhook.verify",
+      "name": "missing signature",
+      "now": 1795049078,
+      "headers": {
+        "X-Timestamp": "1795049078",
+        "X-Auth-Client": "vector-api-key-2026",
+        "X-ProofAge-Webhook-Delivery-Id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+      },
+      "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"approved\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":null,\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
+      "expect": {
+        "valid": false,
+        "code": "MISSING_SIGNATURE"
+      }
+    },
+    {
+      "kind": "webhook.verify",
+      "name": "missing timestamp",
+      "now": 1795049078,
+      "headers": {
+        "X-HMAC-Signature": "6e3270403a0dd08347493d2098205b3f007cb5f5510d9e4d21ea62dd5c22987d",
+        "X-Auth-Client": "vector-api-key-2026",
+        "X-ProofAge-Webhook-Delivery-Id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+      },
+      "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"approved\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":null,\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
+      "expect": {
+        "valid": false,
+        "code": "MISSING_TIMESTAMP"
+      }
+    },
+    {
+      "kind": "webhook.verify",
+      "name": "missing auth client",
+      "now": 1795049078,
+      "headers": {
+        "X-HMAC-Signature": "6e3270403a0dd08347493d2098205b3f007cb5f5510d9e4d21ea62dd5c22987d",
+        "X-Timestamp": "1795049078",
+        "X-ProofAge-Webhook-Delivery-Id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+      },
+      "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"approved\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":null,\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
+      "expect": {
+        "valid": false,
+        "code": "MISSING_AUTH_CLIENT"
+      }
+    },
+    {
+      "kind": "webhook.verify",
+      "name": "another workspace's key",
+      "now": 1795049078,
+      "headers": {
+        "X-HMAC-Signature": "6e3270403a0dd08347493d2098205b3f007cb5f5510d9e4d21ea62dd5c22987d",
+        "X-Timestamp": "1795049078",
+        "X-Auth-Client": "another-api-key",
+        "X-ProofAge-Webhook-Delivery-Id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+      },
+      "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"approved\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":null,\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
+      "expect": {
+        "valid": false,
+        "code": "INVALID_AUTH_CLIENT"
+      }
+    },
+    {
+      "kind": "webhook.verify",
+      "name": "body altered after signing",
+      "now": 1795049078,
+      "headers": {
+        "X-HMAC-Signature": "6e3270403a0dd08347493d2098205b3f007cb5f5510d9e4d21ea62dd5c22987d",
+        "X-Timestamp": "1795049078",
+        "X-Auth-Client": "vector-api-key-2026",
+        "X-ProofAge-Webhook-Delivery-Id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+      },
+      "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"declined\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":null,\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
+      "expect": {
+        "valid": false,
+        "code": "INVALID_SIGNATURE"
+      }
+    },
+    {
+      "kind": "webhook.verify",
+      "name": "signed with another secret",
+      "now": 1795049078,
+      "headers": {
+        "X-HMAC-Signature": "6fb9c17016dd5a89bbdfeb220bf270aafea89eae530fe6f8ae05d466e937545c",
+        "X-Timestamp": "1795049078",
+        "X-Auth-Client": "vector-api-key-2026",
+        "X-ProofAge-Webhook-Delivery-Id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+      },
+      "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"approved\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":null,\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
+      "expect": {
+        "valid": false,
+        "code": "INVALID_SIGNATURE"
+      }
+    },
+    {
+      "kind": "webhook.verify",
+      "name": "signature over the body without the timestamp",
+      "now": 1795049078,
+      "headers": {
+        "X-HMAC-Signature": "dc008236d7f850310b7fae8f852481c1c6df7f606073cd3cee5e63972340733a",
+        "X-Timestamp": "1795049078",
+        "X-Auth-Client": "vector-api-key-2026",
+        "X-ProofAge-Webhook-Delivery-Id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+      },
+      "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"approved\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":null,\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
+      "expect": {
+        "valid": false,
+        "code": "INVALID_SIGNATURE"
+      }
+    },
+    {
+      "kind": "webhook.verify",
+      "name": "signature made for another timestamp",
+      "now": 1795049078,
+      "headers": {
+        "X-HMAC-Signature": "823e2373d78f71135e8f802bb64aac1a9f3901a3ae59bf4c733ba9690751dad9",
+        "X-Timestamp": "1795049078",
+        "X-Auth-Client": "vector-api-key-2026",
+        "X-ProofAge-Webhook-Delivery-Id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+      },
+      "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"approved\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":null,\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
+      "expect": {
+        "valid": false,
+        "code": "INVALID_SIGNATURE"
+      }
+    },
+    {
+      "kind": "webhook.sign",
+      "name": "signs a payload with a given delivery id",
+      "payload": {
+        "verification_id": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
+        "event": "status.updated",
+        "status": "approved",
+        "external_id": "user-123",
+        "external_metadata": {
+          "plan": "premium"
+        },
+        "reason": null,
+        "timestamp": "2026-11-19T00:44:38+00:00",
+        "document": {
+          "type": "passport",
+          "issuing_country": "DE",
+          "issuing_subdivision": null,
+          "fields": {
+            "first_name": "JANE",
+            "last_name": "DOE",
+            "date_of_birth": "1990-04-12",
+            "document_number": "C01X00T47"
+          }
+        }
+      },
+      "timestamp": 1795049078,
+      "delivery_id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+    },
+    {
+      "kind": "webhook.sign",
+      "name": "makes up a delivery id when none is given",
+      "payload": {
+        "verification_id": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
+        "event": "status.updated",
+        "status": "declined",
+        "external_id": "user-123",
+        "external_metadata": {
+          "plan": "premium"
+        },
+        "reason": "document.face.mismatch",
+        "timestamp": "2026-11-19T00:44:38+00:00",
+        "document": {
+          "type": "passport",
+          "issuing_country": "DE",
+          "issuing_subdivision": null,
+          "fields": {
+            "first_name": "JANE",
+            "last_name": "DOE",
+            "date_of_birth": "1990-04-12",
+            "document_number": "C01X00T47"
+          }
+        }
+      },
+      "timestamp": 1795049078
+    },
+    {
+      "kind": "webhook.sign",
+      "name": "signs the bytes it returns, non-ASCII and slashes included",
+      "payload": {
+        "verification_id": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
+        "event": "status.updated",
+        "status": "approved",
+        "external_id": "user-123",
+        "external_metadata": {
+          "name": "Jürgen — café",
+          "url": "https://example.com/a"
+        },
+        "reason": null,
+        "timestamp": "2026-11-19T00:44:38+00:00",
+        "document": {
+          "type": "passport",
+          "issuing_country": "DE",
+          "issuing_subdivision": null,
+          "fields": {
+            "first_name": "JANE",
+            "last_name": "DOE",
+            "date_of_birth": "1990-04-12",
+            "document_number": "C01X00T47"
+          }
+        }
+      },
+      "timestamp": 1795049078
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "webhook-vectors.json",
+  "type": "object",
+  "required": ["version", "secret", "api_key", "tolerance", "cases"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {"const": 1},
+    "secret": {"type": "string", "minLength": 1},
+    "api_key": {"type": "string", "minLength": 1},
+    "tolerance": {"type": "integer", "minimum": 1},
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "oneOf": [{"$ref": "#/$defs/verify"}, {"$ref": "#/$defs/sign"}]
+      }
+    }
+  },
+  "$defs": {
+    "event": {
+      "type": "object",
+      "required": ["verification_id", "event", "status", "reason", "delivery_id"],
+      "additionalProperties": false,
+      "properties": {
+        "verification_id": {"type": "string"},
+        "event": {"type": "string"},
+        "status": {"type": "string"},
+        "reason": {"type": ["string", "null"]},
+        "delivery_id": {"type": ["string", "null"]}
+      }
+    },
+    "verify": {
+      "type": "object",
+      "required": ["kind", "name", "now", "headers", "body", "expect"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {"const": "webhook.verify"},
+        "name": {"type": "string", "minLength": 1},
+        "note": {"type": "string"},
+        "now": {"type": "integer"},
+        "tolerance": {"type": "integer", "minimum": 1},
+        "headers": {"type": "object", "additionalProperties": {"type": "string"}},
+        "body": {"type": "string"},
+        "expect": {
+          "type": "object",
+          "required": ["valid"],
+          "additionalProperties": false,
+          "properties": {
+            "valid": {"type": "boolean"},
+            "via": {"enum": ["raw", "canonical"]},
+            "code": {"type": "string", "pattern": "^[A-Z_]+$"},
+            "event": {"$ref": "#/$defs/event"},
+            "unknown": {"type": "array", "items": {"enum": ["event", "status", "reason"]}}
+          }
+        }
+      }
+    },
+    "sign": {
+      "type": "object",
+      "required": ["kind", "name", "payload", "timestamp"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {"const": "webhook.sign"},
+        "name": {"type": "string", "minLength": 1},
+        "note": {"type": "string"},
+        "payload": {"type": "object"},
+        "timestamp": {"type": "integer"},
+        "delivery_id": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}

@@ -48,7 +48,7 @@ type vectorFile struct {
 
 func loadVectors(t *testing.T) vectorFile {
 	t.Helper()
-	raw, err := os.ReadFile("../testdata/hmac-vectors.json")
+	raw, err := os.ReadFile("../testdata/sdk-standard/fixtures/hmac-vectors.json")
 	if err != nil {
 		t.Fatal(err)
 	}

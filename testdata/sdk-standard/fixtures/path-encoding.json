@@ -1,0 +1,191 @@
+{
+  "version": 1,
+  "secret": "vector-secret-2026",
+  "operations": {
+    "getVerification": {
+      "method": "GET",
+      "template": "/v1/verifications/{verification}"
+    },
+    "submitVerification": {
+      "method": "POST",
+      "template": "/v1/verifications/{verification}/submit"
+    },
+    "downloadVerificationMedia": {
+      "method": "GET",
+      "template": "/v1/verifications/{verification}/media/{media}"
+    },
+    "deleteWebhookSubscription": {
+      "method": "DELETE",
+      "template": "/v1/webhook-subscriptions/{subscription}"
+    }
+  },
+  "cases": [
+    {
+      "kind": "path.segment",
+      "name": "a UUID is sent as is",
+      "operation": "getVerification",
+      "args": {
+        "verification": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b"
+      },
+      "expect": {
+        "path": "/v1/verifications/0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
+        "may_reject": false
+      }
+    },
+    {
+      "kind": "path.segment",
+      "name": "letters, digits, hyphen and underscore are sent as is",
+      "operation": "getVerification",
+      "args": {
+        "verification": "abc_DEF-123"
+      },
+      "expect": {
+        "path": "/v1/verifications/abc_DEF-123",
+        "may_reject": false
+      }
+    },
+    {
+      "kind": "path.segment",
+      "name": "dot and tilde are unreserved",
+      "operation": "getVerification",
+      "args": {
+        "verification": "v1.2~x"
+      },
+      "expect": {
+        "path": "/v1/verifications/v1.2~x",
+        "may_reject": true
+      }
+    },
+    {
+      "kind": "path.segment",
+      "name": "a slash never makes a second segment",
+      "operation": "getVerification",
+      "args": {
+        "verification": "a/b"
+      },
+      "expect": {
+        "path": "/v1/verifications/a%2Fb",
+        "may_reject": true
+      }
+    },
+    {
+      "kind": "path.segment",
+      "name": "the id is encoded before the suffix is joined",
+      "operation": "submitVerification",
+      "args": {
+        "verification": "a/b"
+      },
+      "expect": {
+        "path": "/v1/verifications/a%2Fb/submit",
+        "may_reject": true
+      }
+    },
+    {
+      "kind": "path.segment",
+      "name": "a space",
+      "operation": "getVerification",
+      "args": {
+        "verification": "a b"
+      },
+      "expect": {
+        "path": "/v1/verifications/a%20b",
+        "may_reject": true
+      }
+    },
+    {
+      "kind": "path.segment",
+      "name": "a question mark never starts a query",
+      "operation": "getVerification",
+      "args": {
+        "verification": "a?b"
+      },
+      "expect": {
+        "path": "/v1/verifications/a%3Fb",
+        "may_reject": true
+      }
+    },
+    {
+      "kind": "path.segment",
+      "name": "a hash never starts a fragment",
+      "operation": "getVerification",
+      "args": {
+        "verification": "a#b"
+      },
+      "expect": {
+        "path": "/v1/verifications/a%23b",
+        "may_reject": true
+      }
+    },
+    {
+      "kind": "path.segment",
+      "name": "a percent sign is encoded, not trusted",
+      "operation": "getVerification",
+      "args": {
+        "verification": "a%2Fb"
+      },
+      "expect": {
+        "path": "/v1/verifications/a%252Fb",
+        "may_reject": true
+      }
+    },
+    {
+      "kind": "path.segment",
+      "name": "non-ASCII is UTF-8, percent-encoded",
+      "operation": "getVerification",
+      "args": {
+        "verification": "jürgen"
+      },
+      "expect": {
+        "path": "/v1/verifications/j%C3%BCrgen",
+        "may_reject": true
+      }
+    },
+    {
+      "kind": "path.segment",
+      "name": "each parameter is its own segment",
+      "operation": "downloadVerificationMedia",
+      "args": {
+        "verification": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
+        "media": "m/1"
+      },
+      "expect": {
+        "path": "/v1/verifications/0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b/media/m%2F1",
+        "may_reject": true
+      }
+    },
+    {
+      "kind": "path.segment",
+      "name": "a subscription id is encoded too",
+      "operation": "deleteWebhookSubscription",
+      "args": {
+        "subscription": "a/b"
+      },
+      "expect": {
+        "path": "/v1/webhook-subscriptions/a%2Fb",
+        "may_reject": true
+      }
+    },
+    {
+      "kind": "path.segment",
+      "name": "a dot segment is refused",
+      "operation": "getVerification",
+      "args": {
+        "verification": ".."
+      },
+      "expect": {
+        "rejected": true
+      }
+    },
+    {
+      "kind": "path.segment",
+      "name": "a single dot is refused",
+      "operation": "getVerification",
+      "args": {
+        "verification": "."
+      },
+      "expect": {
+        "rejected": true
+      }
+    }
+  ]
+}

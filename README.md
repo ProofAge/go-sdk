@@ -352,7 +352,7 @@ go test -tags live ./...                             # live check against a TEST
 
 The tests run every request through an independent stand-in API (`internal/standin`) that rebuilds the
 canonical string from the raw request line with its own code, and through the golden HMAC vectors in
-`testdata/hmac-vectors.json`, which every ProofAge SDK and the API itself share.
+`testdata/sdk-standard/fixtures/hmac-vectors.json`, which every ProofAge SDK and the API itself share.
 
 ### Release notes for maintainers
 

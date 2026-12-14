@@ -3,6 +3,7 @@
     "secret": "vector-secret-2026",
     "json": [
         {
+            "kind": "hmac.request",
             "name": "GET without body",
             "method": "GET",
             "path": "/v1/workspace",
@@ -11,6 +12,7 @@
             "expected": "5e9512284e9002a7fd5a245fdefbc8f725f4c5897ceea270c756d59355c0197e"
         },
         {
+            "kind": "hmac.request",
             "name": "POST with JSON body containing escaped slash and unicode",
             "method": "POST",
             "path": "/v1/verifications",
@@ -19,6 +21,7 @@
             "expected": "f7138adf6f0e44db2ff1585436212648b66531ae4140a7a566cc45926325669d"
         },
         {
+            "kind": "hmac.request",
             "name": "POST with empty data sends no body",
             "method": "POST",
             "path": "/v1/verifications/0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b/submit",
@@ -27,6 +30,7 @@
             "expected": "7d3db3b22682340ceaa027eaa5883d7d36bf58b13159c5665c8d5654e0aaa3ec"
         },
         {
+            "kind": "hmac.request",
             "name": "lower-case method input is upper-cased",
             "method": "post",
             "path": "/v1/verifications/0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b/consent",
@@ -35,6 +39,7 @@
             "expected": "4b69984cc4185770df137e1d12f85408c7255e07d5497828b4505a4debc8981b"
         },
         {
+            "kind": "hmac.request",
             "name": "query string is normalized: sorted keys, RFC 3986 encoding, plus becomes %20",
             "method": "GET",
             "path": "/v1/verifications",
@@ -44,6 +49,7 @@
             "expected": "fd1aab9c759aeaa41b7a9958ebe4fb3f73014e00d6682e2956d877ca6d5db565"
         },
         {
+            "kind": "hmac.request",
             "name": "body with slash, non-ASCII and a literal double quote inside a string",
             "method": "POST",
             "path": "/v1/verifications/0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b/blocked-face",
@@ -54,6 +60,7 @@
     ],
     "multipart": [
         {
+            "kind": "hmac.multipart",
             "name": "one file, fields given out of order",
             "method": "POST",
             "path": "/v1/verifications/0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b/media",
@@ -74,6 +81,7 @@
             "expected": "4c6daa63ac45d2688fb45ef941aaa2fdf0cac7810f802653423d68da1bad5c03"
         },
         {
+            "kind": "hmac.multipart",
             "name": "two files whose hashes sort into the opposite order from their field order",
             "method": "POST",
             "path": "/v1/verifications/0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b/media",
@@ -100,6 +108,7 @@
             "expected": "1eba0d5d48b835d51b0b62f0d1fa99a5f82211424972f41f6d4b3f0996d73945"
         },
         {
+            "kind": "hmac.multipart",
             "name": "nested array fields are ksorted recursively",
             "method": "POST",
             "path": "/v1/verifications/0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b/media",
@@ -126,6 +135,7 @@
             "expected": "9d4f7677935e1c894e3549bfb02c197ce755c51933f3e649fc79389c86397cee"
         },
         {
+            "kind": "hmac.multipart",
             "name": "field values with RFC 3986 reserved characters: JSON string, spaces, ampersand, equals, plus, tilde, asterisk",
             "method": "POST",
             "path": "/v1/verifications/0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b/media",
@@ -147,6 +157,7 @@
             "expected": "c1124278b975a51b7aaeb0c3616b47ab314caf846c4c537d25ae354fae525472"
         },
         {
+            "kind": "hmac.multipart",
             "name": "no fields at all leaves the middle line empty",
             "method": "POST",
             "path": "/v1/verifications/0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b/media",
@@ -163,6 +174,7 @@
             "expected": "09ebc483e19f61b2d4d79b136f9a56793a8d44228996c5596676cd9f6e176e96"
         },
         {
+            "kind": "hmac.multipart",
             "name": "zero-byte file",
             "method": "POST",
             "path": "/v1/verifications/0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b/media",
@@ -183,6 +195,7 @@
     ],
     "timestamped": [
         {
+            "kind": "hmac.timestamped",
             "name": "GET without body",
             "form": "json",
             "method": "GET",
@@ -193,6 +206,7 @@
             "expected": "86285373b76c47809ad4ab8629040076f01e9940e226a8c2f00344c13a6dcaf7"
         },
         {
+            "kind": "hmac.timestamped",
             "name": "POST with JSON body containing escaped slash and unicode",
             "form": "json",
             "method": "POST",
@@ -203,6 +217,7 @@
             "expected": "d20f518bb5cc892e8064139d5d9acab9a9c81df46f5afd6490317aca4857dec2"
         },
         {
+            "kind": "hmac.timestamped",
             "name": "POST with empty data sends no body",
             "form": "json",
             "method": "POST",
@@ -213,6 +228,7 @@
             "expected": "a18238347193de931049e18730040105b79fbf7d557cf34ba59853ee78db8fea"
         },
         {
+            "kind": "hmac.timestamped",
             "name": "lower-case method input is upper-cased",
             "form": "json",
             "method": "post",
@@ -223,6 +239,7 @@
             "expected": "953b101a15c7c6e0e496ec6e19a6183cfa1cccdc04faef7077852094f35c66d6"
         },
         {
+            "kind": "hmac.timestamped",
             "name": "query string is normalized: sorted keys, RFC 3986 encoding, plus becomes %20",
             "form": "json",
             "method": "GET",
@@ -234,6 +251,7 @@
             "expected": "9052b80caad6b981fd0e457148a9e070c65ac32ec3a6208efe039a528f349a60"
         },
         {
+            "kind": "hmac.timestamped",
             "name": "body with slash, non-ASCII and a literal double quote inside a string",
             "form": "json",
             "method": "POST",
@@ -244,6 +262,7 @@
             "expected": "3755b22b83e4c2d7874bcd0016e8f582cf25de72f6d0c909c0aabc2b921305e0"
         },
         {
+            "kind": "hmac.timestamped",
             "name": "one file, fields given out of order",
             "form": "multipart",
             "method": "POST",
@@ -266,6 +285,7 @@
             "expected": "cc24d1883e4739eb5a913a340a73f02c14281caae8cd01b878d0f755b42e9fab"
         },
         {
+            "kind": "hmac.timestamped",
             "name": "two files whose hashes sort into the opposite order from their field order",
             "form": "multipart",
             "method": "POST",
@@ -294,6 +314,7 @@
             "expected": "b5ce6b4ee9f1bccfbd1f223b07cbd6d5f00edd90f6f71e4ab5a41e96fcc3fd51"
         },
         {
+            "kind": "hmac.timestamped",
             "name": "nested array fields are ksorted recursively",
             "form": "multipart",
             "method": "POST",
@@ -322,6 +343,7 @@
             "expected": "6599c2cc8abe632454d26fda014fbb9272589535809f4d75c38e36588b6679c7"
         },
         {
+            "kind": "hmac.timestamped",
             "name": "field values with RFC 3986 reserved characters: JSON string, spaces, ampersand, equals, plus, tilde, asterisk",
             "form": "multipart",
             "method": "POST",
@@ -345,6 +367,7 @@
             "expected": "eaad8ad1f14948d669c9a2067b15abe7bde2fb4ca263753b7c1db4c1e1ad5a76"
         },
         {
+            "kind": "hmac.timestamped",
             "name": "no fields at all leaves the middle line empty",
             "form": "multipart",
             "method": "POST",
@@ -363,6 +386,7 @@
             "expected": "df536eb184f5529742f3a2e07349d0edbd551b416591c64db101512e3078d670"
         },
         {
+            "kind": "hmac.timestamped",
             "name": "zero-byte file",
             "form": "multipart",
             "method": "POST",
@@ -385,18 +409,21 @@
     ],
     "webhook": [
         {
+            "kind": "hmac.webhook",
             "name": "approved payload",
             "timestamp": 1756800000,
             "payload": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"status\":\"approved\",\"timestamp\":\"2026-09-02T09:00:00+00:00\"}",
             "expected": "e2f594bd0242c096299d28bb8d2af7ac4ca5aa2746b23efac2d6b18ad27dbf21"
         },
         {
+            "kind": "hmac.webhook",
             "name": "empty payload",
             "timestamp": 1756800000,
             "payload": "",
             "expected": "3c4d487da5c03898138c621ece29989fc4f4c157c6416999a63cc9693537e0eb"
         },
         {
+            "kind": "hmac.webhook",
             "name": "payload whose canonical re-encoding differs from its bytes: expected is over the raw bytes, expected_canonical over the JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE re-encoding",
             "timestamp": 1756800000,
             "payload": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"status\":\"declined\",\"reason\":\"document.face.mismatch\",\"fingerprint_signals\":{\"ip_timezone\":\"Europe\\/Berlin\"},\"external_metadata\":{\"name\":\"J\\u00fcrgen\"}}",

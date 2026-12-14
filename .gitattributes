@@ -1,0 +1,3 @@
+testdata/sdk-standard/** -text
+AGENTS.md text eol=lf
+facts_gen.go text eol=lf

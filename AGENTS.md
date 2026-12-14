@@ -129,7 +129,7 @@ ends when the context does.
   - Multipart (file) requests: `{ts}.METHOD/{version}/{path}\n{fields}\n{comma-joined sorted sha256(file) hashes}`
     where `{fields}` is PHP `http_build_query(ksort($fields), '', '&', PHP_QUERY_RFC3986)`.
 - The `signature` subpackage (`github.com/ProofAge/go-sdk/signature`) builds these strings and verifies webhooks
-  without importing `net/http`, so it also builds for `wasip1` and TinyGo. Golden vectors: `testdata/hmac-vectors.json`
+  without importing `net/http`, so it also builds for `wasip1` and TinyGo. Golden vectors: `testdata/sdk-standard/fixtures/hmac-vectors.json`
   in the source repository.
 - `client.Do(ctx, method, endpoint, query, body, &out, opts...)` sends any signed JSON request, for a field or an
   endpoint the SDK does not model yet; `endpoint` is relative to `/{version}/`, and the caller escapes path segments.

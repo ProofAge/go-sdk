@@ -1,0 +1,73 @@
+{
+  "standard": "1",
+  "files": {
+    "fixtures/errors.json": {
+      "sha256": "341812e5c574487da3fd4ac2439ef9eaafc54a1f77604822717e31a38a31a61d",
+      "kinds": [
+        "error.response",
+        "error.transport"
+      ]
+    },
+    "fixtures/hmac-vectors.json": {
+      "sha256": "2205fdd877c29abbc916943000beb842f628cd365f786adb9a73f066dcfca1af",
+      "kinds": [
+        "hmac.multipart",
+        "hmac.request",
+        "hmac.timestamped",
+        "hmac.webhook"
+      ]
+    },
+    "fixtures/pagination.json": {
+      "sha256": "0a1c3416c8fb905897e030e1b1dcf86e535ccdf88a4e18fd43e70b99a8eef19a",
+      "kinds": [
+        "pagination.iterate"
+      ]
+    },
+    "fixtures/path-encoding.json": {
+      "sha256": "a34934c8f61bc857b2409adf7fc3f48c7b67384923e707eb41cca0d0d7cc3f08",
+      "kinds": [
+        "path.segment"
+      ]
+    },
+    "fixtures/retry.json": {
+      "sha256": "e28f4609b36ea02fc3ec81c4c059ab55f3c938281a9db913cccc2f42c16f3ae8",
+      "kinds": [
+        "retry.sequence"
+      ]
+    },
+    "fixtures/webhook-vectors.json": {
+      "sha256": "0cef1b2b290d92e07a74ec06b2b30ee5ddba1857b685bb869200e38dc8928e5a",
+      "kinds": [
+        "webhook.sign",
+        "webhook.verify"
+      ]
+    },
+    "schemas/errors.schema.json": {
+      "sha256": "07efe40563d7feb78733290a284228078cec219d4e00d76aaf3e6df992ef1068"
+    },
+    "schemas/hmac-vectors.schema.json": {
+      "sha256": "e84caf86400853ae7f02ac43df161ac28146ca547451e981ae192ae810af417b"
+    },
+    "schemas/manifest.schema.json": {
+      "sha256": "d6efe3776c22d37cb96545ab3c105b8097c88f2d5eef8dca16cd1b74a9f2cf96"
+    },
+    "schemas/pagination.schema.json": {
+      "sha256": "ab37c099270219ade60d6d180668b70f64dace7e294dd9ca7e4cd54314ae10ed"
+    },
+    "schemas/path-encoding.schema.json": {
+      "sha256": "cb9b76a030086fe294d39c84e043f3b85352145fcd04b26501e226d15f8c0d16"
+    },
+    "schemas/retry.schema.json": {
+      "sha256": "54e1e645a748b55e8d789150bf13f1455fc2cd17b6d8d27f6f294af02698d98a"
+    },
+    "schemas/webhook-vectors.schema.json": {
+      "sha256": "dff70a8a63c4ad7d33f07ba5d4716c45bf40891829e3bd7e35996f2435302f93"
+    },
+    "shared/errors.md": {
+      "sha256": "ace20f6980119d78eeffb08f3c014570e9701a7bd4573032146d7bbde70b6e00"
+    },
+    "shared/webhooks.md": {
+      "sha256": "843d1fdfd19040f69307601f575b50dde626ad4ffffe00ba3072c0becc7435d4"
+    }
+  }
+}

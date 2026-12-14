@@ -1,0 +1,1214 @@
+{
+  "version": 1,
+  "defaults": {
+    "max_attempts": 3,
+    "retry_after_cap": 60
+  },
+  "operations": {
+    "getVerification": {
+      "method": "GET",
+      "path": "/v1/verifications/0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
+      "keyed": false,
+      "args": {
+        "verification": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b"
+      },
+      "success": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": "{\"id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"redirect_url\":\"https://example.com/callback\",\"status\":\"approved\",\"reason\":null,\"duplicate_check\":{\"checked\":true,\"duplicate_count\":2,\"duplicates\":[{\"verification_id\":\"771a9200-c3df-4e88-b201-112233445566\",\"external_id\":\"user-456\",\"similarity_score\":0.93,\"verified_at\":\"2026-03-11T09:22:41+00:00\"}]},\"erasure\":null,\"consent_accepted_at\":\"2026-03-19T12:01:00+00:00\",\"created_at\":\"2026-03-19T12:00:00+00:00\",\"updated_at\":\"2026-03-19T12:05:00+00:00\"}"
+      }
+    },
+    "createVerification": {
+      "method": "POST",
+      "path": "/v1/verifications",
+      "keyed": true,
+      "args": {},
+      "success": {
+        "status": 201,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": "{\"id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"redirect_url\":\"https://example.com/callback\",\"status\":\"created\",\"reason\":null,\"duplicate_check\":{\"checked\":false,\"duplicate_count\":0,\"duplicates\":[]},\"erasure\":null,\"consent_accepted_at\":null,\"created_at\":\"2026-03-19T12:00:00+00:00\",\"updated_at\":\"2026-03-19T12:00:00+00:00\",\"url\":\"https://example.com/q/AB12cd34Ef\"}"
+      }
+    },
+    "submitVerification": {
+      "method": "POST",
+      "path": "/v1/verifications/0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b/submit",
+      "keyed": false,
+      "args": {
+        "verification": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b"
+      },
+      "success": {
+        "status": 200,
+        "headers": {},
+        "body": ""
+      }
+    },
+    "deleteWebhookSubscription": {
+      "method": "DELETE",
+      "path": "/v1/webhook-subscriptions/0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f",
+      "keyed": false,
+      "args": {
+        "subscription": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+      },
+      "success": {
+        "status": 204,
+        "headers": {},
+        "body": ""
+      }
+    },
+    "erasePersonalData": {
+      "method": "DELETE",
+      "path": "/v1/verifications/0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b/personal-data",
+      "keyed": false,
+      "args": {
+        "verification": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b"
+      },
+      "success": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": "{\"id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"external_id\":null,\"external_metadata\":null,\"redirect_url\":\"https://example.com/callback\",\"status\":\"approved\",\"reason\":null,\"duplicate_check\":{\"checked\":false,\"duplicate_count\":0,\"duplicates\":[]},\"erasure\":{\"erased_at\":\"2026-11-06T12:00:00+00:00\",\"scope\":\"personal_data\",\"reason\":\"customer_request\",\"requested_via\":\"customer\"},\"consent_accepted_at\":\"2026-11-06T11:58:00+00:00\",\"created_at\":\"2026-11-06T11:57:00+00:00\",\"updated_at\":\"2026-11-06T12:00:00+00:00\"}"
+      }
+    }
+  },
+  "cases": [
+    {
+      "kind": "retry.sequence",
+      "name": "GET is retried after a 5xx",
+      "operation": "getVerification",
+      "steps": [
+        {
+          "response": {
+            "status": 503,
+            "headers": {},
+            "body": "{\"message\":\"Server Error\"}"
+          }
+        },
+        {
+          "success": true
+        }
+      ],
+      "expect": {
+        "attempts": 2,
+        "waits": [
+          "backoff"
+        ],
+        "outcome": {
+          "result": "success"
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "GET gives up after the last attempt",
+      "operation": "getVerification",
+      "steps": [
+        {
+          "response": {
+            "status": 500,
+            "headers": {},
+            "body": "{\"message\":\"Server Error\"}"
+          }
+        },
+        {
+          "response": {
+            "status": 502,
+            "headers": {},
+            "body": "{\"message\":\"Server Error\"}"
+          }
+        },
+        {
+          "response": {
+            "status": 503,
+            "headers": {},
+            "body": "{\"message\":\"Server Error\"}"
+          }
+        }
+      ],
+      "expect": {
+        "attempts": 3,
+        "waits": [
+          "backoff",
+          "backoff"
+        ],
+        "outcome": {
+          "result": "error",
+          "error_kind": "server",
+          "status": 503,
+          "code": null
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "GET is retried after a 408",
+      "operation": "getVerification",
+      "steps": [
+        {
+          "response": {
+            "status": 408,
+            "headers": {},
+            "body": ""
+          }
+        },
+        {
+          "success": true
+        }
+      ],
+      "expect": {
+        "attempts": 2,
+        "waits": [
+          "backoff"
+        ],
+        "outcome": {
+          "result": "success"
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "GET waits out Retry-After",
+      "operation": "getVerification",
+      "steps": [
+        {
+          "response": {
+            "status": 429,
+            "headers": {
+              "Retry-After": "2"
+            },
+            "body": "{\"error\":{\"code\":\"RATE_LIMIT\",\"message\":\"Too many requests. Please try again later.\"}}"
+          }
+        },
+        {
+          "success": true
+        }
+      ],
+      "expect": {
+        "attempts": 2,
+        "waits": [
+          2
+        ],
+        "outcome": {
+          "result": "success"
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "Retry-After equal to the cap is waited out",
+      "operation": "getVerification",
+      "steps": [
+        {
+          "response": {
+            "status": 429,
+            "headers": {
+              "Retry-After": "60"
+            },
+            "body": "{\"error\":{\"code\":\"RATE_LIMIT\",\"message\":\"Too many requests. Please try again later.\"}}"
+          }
+        },
+        {
+          "success": true
+        }
+      ],
+      "expect": {
+        "attempts": 2,
+        "waits": [
+          60
+        ],
+        "outcome": {
+          "result": "success"
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "Retry-After above the cap is raised at once",
+      "operation": "getVerification",
+      "steps": [
+        {
+          "response": {
+            "status": 429,
+            "headers": {
+              "Retry-After": "61"
+            },
+            "body": "{\"error\":{\"code\":\"RATE_LIMIT\",\"message\":\"Too many requests. Please try again later.\"}}"
+          }
+        }
+      ],
+      "expect": {
+        "attempts": 1,
+        "waits": [],
+        "outcome": {
+          "result": "error",
+          "error_kind": "rate_limit",
+          "status": 429,
+          "code": "RATE_LIMIT",
+          "retry_after": 61
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "a 429 on every attempt ends as the rate-limit error",
+      "operation": "getVerification",
+      "steps": [
+        {
+          "response": {
+            "status": 429,
+            "headers": {
+              "Retry-After": "1"
+            },
+            "body": "{\"error\":{\"code\":\"RATE_LIMIT\",\"message\":\"Too many requests. Please try again later.\"}}"
+          }
+        },
+        {
+          "response": {
+            "status": 429,
+            "headers": {
+              "Retry-After": "1"
+            },
+            "body": "{\"error\":{\"code\":\"RATE_LIMIT\",\"message\":\"Too many requests. Please try again later.\"}}"
+          }
+        },
+        {
+          "response": {
+            "status": 429,
+            "headers": {
+              "Retry-After": "1"
+            },
+            "body": "{\"error\":{\"code\":\"RATE_LIMIT\",\"message\":\"Too many requests. Please try again later.\"}}"
+          }
+        }
+      ],
+      "expect": {
+        "attempts": 3,
+        "waits": [
+          1,
+          1
+        ],
+        "outcome": {
+          "result": "error",
+          "error_kind": "rate_limit",
+          "status": 429,
+          "code": "RATE_LIMIT",
+          "retry_after": 1
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "GET is retried after a transport failure",
+      "operation": "getVerification",
+      "steps": [
+        {
+          "transport": "sent"
+        },
+        {
+          "success": true
+        }
+      ],
+      "expect": {
+        "attempts": 2,
+        "waits": [
+          "backoff"
+        ],
+        "outcome": {
+          "result": "success"
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "GET transport failures end as the network error",
+      "operation": "getVerification",
+      "steps": [
+        {
+          "transport": "sent"
+        },
+        {
+          "transport": "sent"
+        },
+        {
+          "transport": "sent"
+        }
+      ],
+      "expect": {
+        "attempts": 3,
+        "waits": [
+          "backoff",
+          "backoff"
+        ],
+        "outcome": {
+          "result": "error",
+          "error_kind": "network",
+          "status": null,
+          "code": null
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "a 404 is not retried",
+      "operation": "getVerification",
+      "steps": [
+        {
+          "response": {
+            "status": 404,
+            "headers": {},
+            "body": "{\"message\":\"Resource not found\"}"
+          }
+        }
+      ],
+      "expect": {
+        "attempts": 1,
+        "waits": [],
+        "outcome": {
+          "result": "error",
+          "error_kind": "not_found",
+          "status": 404,
+          "code": null
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "a lower cap raises sooner",
+      "operation": "getVerification",
+      "config": {
+        "retry_after_cap": 5
+      },
+      "steps": [
+        {
+          "response": {
+            "status": 429,
+            "headers": {
+              "Retry-After": "10"
+            },
+            "body": "{\"error\":{\"code\":\"RATE_LIMIT\",\"message\":\"Too many requests. Please try again later.\"}}"
+          }
+        }
+      ],
+      "expect": {
+        "attempts": 1,
+        "waits": [],
+        "outcome": {
+          "result": "error",
+          "error_kind": "rate_limit",
+          "status": 429,
+          "code": "RATE_LIMIT",
+          "retry_after": 10
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "a higher cap waits longer",
+      "operation": "getVerification",
+      "config": {
+        "retry_after_cap": 120
+      },
+      "steps": [
+        {
+          "response": {
+            "status": 429,
+            "headers": {
+              "Retry-After": "90"
+            },
+            "body": "{\"error\":{\"code\":\"RATE_LIMIT\",\"message\":\"Too many requests. Please try again later.\"}}"
+          }
+        },
+        {
+          "success": true
+        }
+      ],
+      "expect": {
+        "attempts": 2,
+        "waits": [
+          90
+        ],
+        "outcome": {
+          "result": "success"
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "POST without a key is not retried after a 5xx",
+      "operation": "submitVerification",
+      "steps": [
+        {
+          "response": {
+            "status": 503,
+            "headers": {},
+            "body": "{\"message\":\"Server Error\"}"
+          }
+        }
+      ],
+      "expect": {
+        "attempts": 1,
+        "waits": [],
+        "outcome": {
+          "result": "error",
+          "error_kind": "server",
+          "status": 503,
+          "code": null
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "POST without a key is not retried after a request that may have arrived",
+      "operation": "submitVerification",
+      "steps": [
+        {
+          "transport": "sent"
+        }
+      ],
+      "expect": {
+        "attempts": 1,
+        "waits": [],
+        "outcome": {
+          "result": "error",
+          "error_kind": "network",
+          "status": null,
+          "code": null
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "POST is retried when the request never left",
+      "operation": "submitVerification",
+      "steps": [
+        {
+          "transport": "not_sent"
+        },
+        {
+          "success": true
+        }
+      ],
+      "expect": {
+        "attempts": 2,
+        "waits": [
+          "backoff"
+        ],
+        "outcome": {
+          "result": "success"
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "POST waits out a 429 with Retry-After",
+      "operation": "submitVerification",
+      "steps": [
+        {
+          "response": {
+            "status": 429,
+            "headers": {
+              "Retry-After": "3"
+            },
+            "body": "{\"error\":{\"code\":\"RATE_LIMIT\",\"message\":\"Too many requests. Please try again later.\"}}"
+          }
+        },
+        {
+          "success": true
+        }
+      ],
+      "expect": {
+        "attempts": 2,
+        "waits": [
+          3
+        ],
+        "outcome": {
+          "result": "success"
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "POST without a key is not retried after a 408",
+      "operation": "submitVerification",
+      "steps": [
+        {
+          "response": {
+            "status": 408,
+            "headers": {},
+            "body": ""
+          }
+        }
+      ],
+      "expect": {
+        "attempts": 1,
+        "waits": [],
+        "outcome": {
+          "result": "error",
+          "error_kind": "base",
+          "status": 408,
+          "code": null
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "a keyed create is retried after a 5xx with the same key",
+      "operation": "createVerification",
+      "steps": [
+        {
+          "response": {
+            "status": 503,
+            "headers": {},
+            "body": "{\"message\":\"Server Error\"}"
+          }
+        },
+        {
+          "success": true
+        }
+      ],
+      "expect": {
+        "attempts": 2,
+        "waits": [
+          "backoff"
+        ],
+        "outcome": {
+          "result": "success"
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "a keyed create is retried after a request that may have arrived",
+      "operation": "createVerification",
+      "steps": [
+        {
+          "transport": "sent"
+        },
+        {
+          "success": true
+        }
+      ],
+      "expect": {
+        "attempts": 2,
+        "waits": [
+          "backoff"
+        ],
+        "outcome": {
+          "result": "success"
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "a key still in progress waits its Retry-After",
+      "operation": "createVerification",
+      "steps": [
+        {
+          "response": {
+            "status": 409,
+            "headers": {
+              "Retry-After": "1"
+            },
+            "body": "{\"error\":{\"code\":\"IDEMPOTENCY_KEY_IN_PROGRESS\",\"message\":\"A request with this Idempotency-Key is still being processed. Retry it shortly\"}}"
+          }
+        },
+        {
+          "success": true
+        }
+      ],
+      "expect": {
+        "attempts": 2,
+        "waits": [
+          1
+        ],
+        "outcome": {
+          "result": "success"
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "a reused key is a conflict, not a retry",
+      "operation": "createVerification",
+      "steps": [
+        {
+          "response": {
+            "status": 409,
+            "headers": {},
+            "body": "{\"error\":{\"code\":\"IDEMPOTENCY_KEY_REUSED\",\"message\":\"This Idempotency-Key was already used for a different request. Use a new key for a new request\"}}"
+          }
+        }
+      ],
+      "expect": {
+        "attempts": 1,
+        "waits": [],
+        "outcome": {
+          "result": "error",
+          "error_kind": "conflict",
+          "status": 409,
+          "code": "IDEMPOTENCY_KEY_REUSED"
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "REAUTH_RATE_LIMITED is raised at once",
+      "operation": "createVerification",
+      "steps": [
+        {
+          "response": {
+            "status": 429,
+            "headers": {},
+            "body": "{\"error\":{\"code\":\"REAUTH_RATE_LIMITED\",\"message\":\"Too many re-checks for this reference verification in 24 hours.\"}}"
+          }
+        }
+      ],
+      "expect": {
+        "attempts": 1,
+        "waits": [],
+        "outcome": {
+          "result": "error",
+          "error_kind": "rate_limit",
+          "status": 429,
+          "code": "REAUTH_RATE_LIMITED",
+          "retry_after": null
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "the caller's key is sent on every attempt",
+      "operation": "createVerification",
+      "idempotency_key": "order-7781",
+      "steps": [
+        {
+          "response": {
+            "status": 503,
+            "headers": {},
+            "body": "{\"message\":\"Server Error\"}"
+          }
+        },
+        {
+          "success": true
+        }
+      ],
+      "expect": {
+        "attempts": 2,
+        "waits": [
+          "backoff"
+        ],
+        "outcome": {
+          "result": "success"
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "DELETE is not retried after a 5xx",
+      "operation": "deleteWebhookSubscription",
+      "steps": [
+        {
+          "response": {
+            "status": 503,
+            "headers": {},
+            "body": "{\"message\":\"Server Error\"}"
+          }
+        }
+      ],
+      "expect": {
+        "attempts": 1,
+        "waits": [],
+        "outcome": {
+          "result": "error",
+          "error_kind": "server",
+          "status": 503,
+          "code": null
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "DELETE is retried when the request never left",
+      "operation": "deleteWebhookSubscription",
+      "steps": [
+        {
+          "transport": "not_sent"
+        },
+        {
+          "success": true
+        }
+      ],
+      "expect": {
+        "attempts": 2,
+        "waits": [
+          "backoff"
+        ],
+        "outcome": {
+          "result": "success"
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "DELETE waits out a 429 with Retry-After",
+      "operation": "deleteWebhookSubscription",
+      "steps": [
+        {
+          "response": {
+            "status": 429,
+            "headers": {
+              "Retry-After": "1"
+            },
+            "body": "{\"error\":{\"code\":\"RATE_LIMIT\",\"message\":\"Too many requests. Please try again later.\"}}"
+          }
+        },
+        {
+          "success": true
+        }
+      ],
+      "expect": {
+        "attempts": 2,
+        "waits": [
+          1
+        ],
+        "outcome": {
+          "result": "success"
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "an erasure that is still processing is not retried",
+      "operation": "erasePersonalData",
+      "steps": [
+        {
+          "response": {
+            "status": 409,
+            "headers": {
+              "Retry-After": "3"
+            },
+            "body": "{\"error\":{\"code\":\"VERIFICATION_PROCESSING\",\"message\":\"The verification is still being finalised. Retry shortly.\"}}"
+          }
+        }
+      ],
+      "expect": {
+        "attempts": 1,
+        "waits": [],
+        "outcome": {
+          "result": "error",
+          "error_kind": "conflict",
+          "status": 409,
+          "code": "VERIFICATION_PROCESSING"
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "a failed erasure is not retried",
+      "operation": "erasePersonalData",
+      "steps": [
+        {
+          "response": {
+            "status": 503,
+            "headers": {
+              "Retry-After": "3"
+            },
+            "body": "{\"error\":{\"code\":\"ERASURE_FAILED\",\"message\":\"The erasure could not be completed and nothing was erased. It is safe to retry.\"}}"
+          }
+        }
+      ],
+      "expect": {
+        "attempts": 1,
+        "waits": [],
+        "outcome": {
+          "result": "error",
+          "error_kind": "server",
+          "status": 503,
+          "code": "ERASURE_FAILED"
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "an erasure that may have arrived is not retried",
+      "operation": "erasePersonalData",
+      "steps": [
+        {
+          "transport": "sent"
+        }
+      ],
+      "expect": {
+        "attempts": 1,
+        "waits": [],
+        "outcome": {
+          "result": "error",
+          "error_kind": "network",
+          "status": null,
+          "code": null
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "GET is retried after a 429 without Retry-After",
+      "operation": "getVerification",
+      "note": "Synthetic: the API always sends Retry-After on RATE_LIMIT. This case pins the client, which backs off when the header is missing.",
+      "steps": [
+        {
+          "response": {
+            "status": 429,
+            "headers": {},
+            "body": "{\"error\":{\"code\":\"RATE_LIMIT\",\"message\":\"Too many requests. Please try again later.\"}}"
+          }
+        },
+        {
+          "success": true
+        }
+      ],
+      "expect": {
+        "attempts": 2,
+        "waits": [
+          "backoff"
+        ],
+        "outcome": {
+          "result": "success"
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "POST is retried after a 429 without Retry-After",
+      "operation": "submitVerification",
+      "note": "Synthetic: the API always sends Retry-After on RATE_LIMIT. This case pins the client, which backs off when the header is missing.",
+      "steps": [
+        {
+          "response": {
+            "status": 429,
+            "headers": {},
+            "body": "{\"error\":{\"code\":\"RATE_LIMIT\",\"message\":\"Too many requests. Please try again later.\"}}"
+          }
+        },
+        {
+          "success": true
+        }
+      ],
+      "expect": {
+        "attempts": 2,
+        "waits": [
+          "backoff"
+        ],
+        "outcome": {
+          "result": "success"
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "REAUTH_RATE_LIMITED on a GET is raised at once",
+      "operation": "getVerification",
+      "steps": [
+        {
+          "response": {
+            "status": 429,
+            "headers": {},
+            "body": "{\"error\":{\"code\":\"REAUTH_RATE_LIMITED\",\"message\":\"Too many re-checks for this reference verification in 24 hours.\"}}"
+          }
+        }
+      ],
+      "expect": {
+        "attempts": 1,
+        "waits": [],
+        "outcome": {
+          "result": "error",
+          "error_kind": "rate_limit",
+          "status": 429,
+          "code": "REAUTH_RATE_LIMITED",
+          "retry_after": null
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "a lower max_attempts stops sooner",
+      "operation": "getVerification",
+      "config": {
+        "max_attempts": 2
+      },
+      "steps": [
+        {
+          "response": {
+            "status": 503,
+            "headers": {},
+            "body": "{\"message\":\"Server Error\"}"
+          }
+        },
+        {
+          "response": {
+            "status": 503,
+            "headers": {},
+            "body": "{\"message\":\"Server Error\"}"
+          }
+        }
+      ],
+      "expect": {
+        "attempts": 2,
+        "waits": [
+          "backoff"
+        ],
+        "outcome": {
+          "result": "error",
+          "error_kind": "server",
+          "status": 503,
+          "code": null
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "a higher max_attempts keeps going",
+      "operation": "getVerification",
+      "config": {
+        "max_attempts": 5
+      },
+      "steps": [
+        {
+          "response": {
+            "status": 503,
+            "headers": {},
+            "body": "{\"message\":\"Server Error\"}"
+          }
+        },
+        {
+          "response": {
+            "status": 503,
+            "headers": {},
+            "body": "{\"message\":\"Server Error\"}"
+          }
+        },
+        {
+          "response": {
+            "status": 503,
+            "headers": {},
+            "body": "{\"message\":\"Server Error\"}"
+          }
+        },
+        {
+          "response": {
+            "status": 503,
+            "headers": {},
+            "body": "{\"message\":\"Server Error\"}"
+          }
+        },
+        {
+          "success": true
+        }
+      ],
+      "expect": {
+        "attempts": 5,
+        "waits": [
+          "backoff",
+          "backoff",
+          "backoff",
+          "backoff"
+        ],
+        "outcome": {
+          "result": "success"
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "an erasure waits out a 429 with Retry-After",
+      "operation": "erasePersonalData",
+      "steps": [
+        {
+          "response": {
+            "status": 429,
+            "headers": {
+              "Retry-After": "2"
+            },
+            "body": "{\"error\":{\"code\":\"RATE_LIMIT\",\"message\":\"Too many requests. Please try again later.\"}}"
+          }
+        },
+        {
+          "success": true
+        }
+      ],
+      "expect": {
+        "attempts": 2,
+        "waits": [
+          2
+        ],
+        "outcome": {
+          "result": "success"
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "an erasure is retried when the request never left",
+      "operation": "erasePersonalData",
+      "steps": [
+        {
+          "transport": "not_sent"
+        },
+        {
+          "success": true
+        }
+      ],
+      "expect": {
+        "attempts": 2,
+        "waits": [
+          "backoff"
+        ],
+        "outcome": {
+          "result": "success"
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "a replayed request is signed again and sent once more",
+      "operation": "submitVerification",
+      "config": {
+        "max_attempts": 1
+      },
+      "steps": [
+        {
+          "response": {
+            "status": 401,
+            "headers": {},
+            "body": "{\"error\":{\"code\":\"REPLAYED_REQUEST\",\"message\":\"This signed request was already received and was not processed again. Sign every request, including a retry, with a new X-Timestamp\"}}"
+          }
+        },
+        {
+          "success": true
+        }
+      ],
+      "expect": {
+        "attempts": 2,
+        "waits": [],
+        "outcome": {
+          "result": "success"
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "a timestamp out of range is signed again and sent once more",
+      "operation": "getVerification",
+      "note": "Synthetic: the Date header is only one second ahead of the fixture clock, so the resend is signed later than the first request. The server does not send this exact answer; the case pins client behaviour.",
+      "config": {
+        "max_attempts": 1
+      },
+      "steps": [
+        {
+          "response": {
+            "status": 401,
+            "headers": {
+              "Date": "Thu, 19 Nov 2026 00:44:39 GMT"
+            },
+            "body": "{\"error\":{\"code\":\"TIMESTAMP_OUT_OF_RANGE\",\"message\":\"X-Timestamp must be the current Unix time in seconds, within 300 seconds of the server clock\"}}"
+          }
+        },
+        {
+          "success": true
+        }
+      ],
+      "expect": {
+        "attempts": 2,
+        "waits": [],
+        "outcome": {
+          "result": "success"
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "a timestamp out of range without a Date header is raised",
+      "operation": "getVerification",
+      "note": "Without a parseable Date header the SDK cannot learn the time, so it resends nothing and raises the error.",
+      "steps": [
+        {
+          "response": {
+            "status": 401,
+            "headers": {},
+            "body": "{\"error\":{\"code\":\"TIMESTAMP_OUT_OF_RANGE\",\"message\":\"X-Timestamp must be the current Unix time in seconds, within 300 seconds of the server clock\"}}"
+          }
+        }
+      ],
+      "expect": {
+        "attempts": 1,
+        "waits": [],
+        "outcome": {
+          "result": "error",
+          "error_kind": "authentication",
+          "status": 401,
+          "code": "TIMESTAMP_OUT_OF_RANGE"
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "a second replay is raised, not resent again",
+      "operation": "submitVerification",
+      "config": {
+        "max_attempts": 1
+      },
+      "steps": [
+        {
+          "response": {
+            "status": 401,
+            "headers": {},
+            "body": "{\"error\":{\"code\":\"REPLAYED_REQUEST\",\"message\":\"This signed request was already received and was not processed again. Sign every request, including a retry, with a new X-Timestamp\"}}"
+          }
+        },
+        {
+          "response": {
+            "status": 401,
+            "headers": {},
+            "body": "{\"error\":{\"code\":\"REPLAYED_REQUEST\",\"message\":\"This signed request was already received and was not processed again. Sign every request, including a retry, with a new X-Timestamp\"}}"
+          }
+        }
+      ],
+      "expect": {
+        "attempts": 2,
+        "waits": [],
+        "outcome": {
+          "result": "error",
+          "error_kind": "authentication",
+          "status": 401,
+          "code": "REPLAYED_REQUEST"
+        }
+      }
+    },
+    {
+      "kind": "retry.sequence",
+      "name": "a replayed GET is not resent",
+      "operation": "getVerification",
+      "steps": [
+        {
+          "response": {
+            "status": 401,
+            "headers": {},
+            "body": "{\"error\":{\"code\":\"REPLAYED_REQUEST\",\"message\":\"This signed request was already received and was not processed again. Sign every request, including a retry, with a new X-Timestamp\"}}"
+          }
+        }
+      ],
+      "expect": {
+        "attempts": 1,
+        "waits": [],
+        "outcome": {
+          "result": "error",
+          "error_kind": "authentication",
+          "status": 401,
+          "code": "REPLAYED_REQUEST"
+        }
+      }
+    }
+  ]
+}
