@@ -28,6 +28,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ProofAge/go-sdk/proofagetest"
 	"github.com/ProofAge/go-sdk/signature"
 )
 
@@ -47,6 +48,8 @@ var runners = map[string]fixtureKind{
 	"hmac.webhook":     runHMACWebhook,
 	"error.response":   runErrorResponse,
 	"error.transport":  runErrorTransport,
+	"webhook.verify":   runWebhookVerify,
+	"webhook.sign":     runWebhookSign,
 }
 
 // namedSkips are kinds of a SHOULD feature that this SDK does not implement, listed in
@@ -59,8 +62,6 @@ var pendingKinds = map[string]bool{
 	"retry.sequence":     true,
 	"pagination.iterate": true,
 	"path.segment":       true,
-	"webhook.verify":     true,
-	"webhook.sign":       true,
 }
 
 type manifest struct {
@@ -695,4 +696,106 @@ func runErrorTransport(t testing.TB, file, c map[string]any) {
 	t.Helper()
 	client, _, _ := fixtureClient(t, Config{RetryAttempts: 1}, failWith(transportErrorFor(t, fstr(t, c, "transport"))))
 	assertErrorKind(t, errorsCall(t, file, client), fmap(t, c, "expect"))
+}
+
+/* ------------------------------------------------------------------------
+ * webhook.* runners
+ * ---------------------------------------------------------------------- */
+
+func runWebhookVerify(t testing.TB, file, c map[string]any) {
+	t.Helper()
+	tolerance := fint(t, file, "tolerance")
+	if _, has := c["tolerance"]; has {
+		tolerance = fint(t, c, "tolerance")
+	}
+	header := http.Header{}
+	for name, value := range fmap(t, c, "headers") {
+		header.Set(name, fmt.Sprint(value))
+	}
+	now := time.Unix(fint(t, c, "now"), 0)
+	ev, err := VerifyWebhook([]byte(fstr(t, c, "body")), header, WebhookOptions{
+		APIKey:    fstr(t, file, "api_key"),
+		SecretKey: fstr(t, file, "secret"),
+		Tolerance: time.Duration(tolerance) * time.Second,
+		Now:       func() time.Time { return now },
+	})
+	expect := fmap(t, c, "expect")
+	if valid, _ := expect["valid"].(bool); !valid {
+		assertErrorKind(t, err, map[string]any{"error_kind": "webhook_verification", "code": expect["code"]})
+		return
+	}
+	if err != nil {
+		t.Fatalf("a valid webhook was refused: %v", err)
+	}
+	want := fmap(t, expect, "event")
+	if ev.VerificationID != fstr(t, want, "verification_id") || ev.Event != fstr(t, want, "event") || string(ev.Status) != fstr(t, want, "status") {
+		t.Fatalf("event %+v, want %v", ev, want)
+	}
+	if wantReason, ok := want["reason"].(string); ok {
+		if ev.Reason == nil || *ev.Reason != wantReason {
+			t.Fatalf("reason %v, want %q", ev.Reason, wantReason)
+		}
+	} else if ev.Reason != nil {
+		t.Fatalf("reason %q, want none", *ev.Reason)
+	}
+	wantDelivery, _ := want["delivery_id"].(string) // null reads as empty
+	if ev.DeliveryID != wantDelivery {
+		t.Fatalf("delivery id %q, want %q", ev.DeliveryID, wantDelivery)
+	}
+	if unknown, ok := expect["unknown"].([]any); ok {
+		for _, field := range unknown {
+			switch field {
+			case "status":
+				if ev.Status.IsFinal() || ev.Status.IsApproved() || ev.Status.NeedsResubmission() {
+					t.Fatalf("the unknown status %q reads as known", ev.Status)
+				}
+			case "reason":
+				if _, found := ev.ReasonInfo(); found {
+					t.Fatalf("the unknown reason %q was looked up", *ev.Reason)
+				}
+			case "event":
+				if ev.Event == "" {
+					t.Fatal("the unknown event is not kept as a string")
+				}
+			default:
+				t.Fatalf("unknown field %q in expect.unknown", field)
+			}
+		}
+	}
+}
+
+func runWebhookSign(t testing.TB, file, c map[string]any) {
+	t.Helper()
+	secret, apiKey := fstr(t, file, "secret"), fstr(t, file, "api_key")
+	payload := fmap(t, c, "payload")
+	ts := fint(t, c, "timestamp")
+	deliveryID, _ := c["delivery_id"].(string)
+	hook, err := proofagetest.SignedWebhook(payload, proofagetest.Options{
+		APIKey: apiKey, SecretKey: secret, Timestamp: time.Unix(ts, 0), DeliveryID: deliveryID,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := decodeJSONNumbers(t, hook.Body); !reflect.DeepEqual(got, any(payload)) {
+		t.Fatalf("the body does not decode to the payload: %s", hook.Body)
+	}
+	if got, want := hook.Header.Get("X-HMAC-Signature"), signature.HMACHex(secret, []byte(fmt.Sprintf("%d.", ts)+string(hook.Body))); got != want {
+		t.Fatalf("X-HMAC-Signature %s, want %s", got, want)
+	}
+	if hook.Header.Get("X-Timestamp") != fmt.Sprint(ts) || hook.Header.Get("X-Auth-Client") != apiKey {
+		t.Fatalf("headers %v", hook.Header)
+	}
+	got := hook.Header.Get("X-ProofAge-Webhook-Delivery-Id")
+	if deliveryID != "" && got != deliveryID || got == "" {
+		t.Fatalf("delivery id %q, given %q", got, deliveryID)
+	}
+	ev, err := VerifyWebhook(hook.Body, hook.Header, WebhookOptions{
+		APIKey: apiKey, SecretKey: secret, Now: func() time.Time { return time.Unix(ts, 0) },
+	})
+	if err != nil {
+		t.Fatalf("the SDK's own verify refuses the helper's webhook: %v", err)
+	}
+	if ev.DeliveryID != got {
+		t.Fatalf("the event's delivery id %q, the header %q", ev.DeliveryID, got)
+	}
 }

@@ -290,3 +290,39 @@ func TestWebhookFreeFormBlocksMayBeListsOrNull(t *testing.T) {
 		}
 	}
 }
+
+func TestAnEventWithoutTheEventKeyIsStatusUpdated(t *testing.T) {
+	body := `{"verification_id":"` + vid + `","status":"approved","reason":null,"timestamp":"2026-12-06T10:00:00+00:00"}`
+	ev, err := ParseWebhookEvent([]byte(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ev.Event != EventStatusUpdated {
+		t.Fatalf("Event = %q, a payload without event is a status.updated", ev.Event)
+	}
+	if string(ev.Raw) != body {
+		t.Fatal("Raw must stay the body as received")
+	}
+	// Through the verifying entry point too, and the delivery ID stays empty without its header.
+	h := webhookHeaders(body, webhookNow.Unix())
+	h.Del("X-ProofAge-Webhook-Delivery-Id")
+	ev, err = VerifyWebhook([]byte(body), h, webhookOpts())
+	if err != nil || ev.Event != EventStatusUpdated || ev.DeliveryID != "" {
+		t.Fatalf("%+v %v", ev, err)
+	}
+}
+
+func TestAnExplicitNullOrEmptyEventIsStatusUpdated(t *testing.T) {
+	for _, event := range []string{`null`, `""`} {
+		body := `{"verification_id":"` + vid + `","event":` + event + `,"status":"declined"}`
+		ev, err := ParseWebhookEvent([]byte(body))
+		if err != nil || ev.Event != EventStatusUpdated {
+			t.Errorf("event %s: %+v %v", event, ev, err)
+		}
+	}
+	// A value the SDK does not know is kept as it is.
+	ev, err := ParseWebhookEvent([]byte(`{"verification_id":"` + vid + `","event":"something.new","status":"approved"}`))
+	if err != nil || ev.Event != "something.new" {
+		t.Errorf("%+v %v", ev, err)
+	}
+}

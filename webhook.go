@@ -125,9 +125,10 @@ func (o WebhookOptions) core() signature.WebhookOptions {
 // decoding fail: ProofAge retries a delivery the receiver refused.
 type WebhookEvent struct {
 	VerificationID string `json:"verification_id"`
-	// Event is what happened: EventStatusUpdated or EventDataUpdated. A payload without it,
-	// such as a retry of a delivery created before the field existed, means status.updated.
-	// Read it before Status.
+	// Event is what happened: EventStatusUpdated or EventDataUpdated, or a string this version
+	// does not know. It is never empty after parsing: a payload without it, such as a retry
+	// of a delivery created before the field existed, is read as status.updated. Dispatch
+	// on Event before Status: data.updated is a correction of document fields, not a decision.
 	Event            string             `json:"event,omitempty"`
 	Status           VerificationStatus `json:"status"`
 	ExternalID       *string            `json:"external_id"`
@@ -189,6 +190,11 @@ func ParseWebhookEvent(rawBody []byte) (*WebhookEvent, error) {
 	var e WebhookEvent
 	if err := decodeJSON([]byte(trimmed), &e); err != nil {
 		return nil, &WebhookError{Code: WebhookCodeInvalidPayload, Message: "the webhook body does not decode", HTTPStatus: http.StatusBadRequest}
+	}
+	if e.Event == "" {
+		// A retry of a delivery created before the field existed has no event: the public
+		// webhook schema says it is a status.updated.
+		e.Event = EventStatusUpdated
 	}
 	e.Raw = append([]byte(nil), rawBody...)
 	return &e, nil
