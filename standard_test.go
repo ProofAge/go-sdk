@@ -44,16 +44,17 @@ type fixtureKind func(t testing.TB, file, c map[string]any)
 // minus namedSkips. The Go SDK skips none (iter.Seq2 is available from Go 1.23, below the
 // module's floor), so namedSkips is empty.
 var runners = map[string]fixtureKind{
-	"hmac.request":     runHMACRequest,
-	"hmac.multipart":   runHMACMultipart,
-	"hmac.timestamped": runHMACTimestamped,
-	"hmac.webhook":     runHMACWebhook,
-	"error.response":   runErrorResponse,
-	"error.transport":  runErrorTransport,
-	"webhook.verify":   runWebhookVerify,
-	"webhook.sign":     runWebhookSign,
-	"retry.sequence":   runRetrySequence,
-	"path.segment":     runPathSegment,
+	"hmac.request":       runHMACRequest,
+	"hmac.multipart":     runHMACMultipart,
+	"hmac.timestamped":   runHMACTimestamped,
+	"hmac.webhook":       runHMACWebhook,
+	"error.response":     runErrorResponse,
+	"error.transport":    runErrorTransport,
+	"webhook.verify":     runWebhookVerify,
+	"webhook.sign":       runWebhookSign,
+	"retry.sequence":     runRetrySequence,
+	"path.segment":       runPathSegment,
+	"pagination.iterate": runPaginationIterate,
 }
 
 // namedSkips are kinds of a SHOULD feature that this SDK does not implement, listed in
@@ -62,9 +63,7 @@ var namedSkips = map[string]bool{}
 
 // pendingKinds are kinds whose runner a later task of the work writes; the last task
 // deletes this table.
-var pendingKinds = map[string]bool{
-	"pagination.iterate": true,
-}
+var pendingKinds = map[string]bool{}
 
 type manifest struct {
 	Standard string `json:"standard"`
@@ -1082,5 +1081,111 @@ func runPathSegment(t testing.TB, file, c map[string]any) {
 	}
 	if r.Method != method {
 		t.Fatalf("method %s, want %s", r.Method, method)
+	}
+}
+
+/* ------------------------------------------------------------------------
+ * pagination.iterate
+ * ---------------------------------------------------------------------- */
+
+// decodedQuery reads a raw query the way the standard compares it: percent-decoded, with
+// "+" a literal plus (this is not form decoding).
+func decodedQuery(t testing.TB, raw string) map[string]string {
+	t.Helper()
+	out := map[string]string{}
+	if raw == "" {
+		return out
+	}
+	for _, pair := range strings.Split(raw, "&") {
+		name, value, _ := strings.Cut(pair, "=")
+		n, err1 := url.PathUnescape(name)
+		v, err2 := url.PathUnescape(value)
+		if err1 != nil || err2 != nil {
+			t.Fatalf("the query %q does not decode", raw)
+		}
+		out[n] = v
+	}
+	return out
+}
+
+func runPaginationIterate(t testing.TB, file, c map[string]any) {
+	t.Helper()
+	template := fmap(t, file, "item_template")
+	var pages []step
+	for _, raw := range flist(t, c, "pages") {
+		page, _ := raw.(map[string]any)
+		items := []any{}
+		for _, id := range flist(t, page, "ids") {
+			item := map[string]any{}
+			for k, v := range template {
+				item[k] = v
+			}
+			item["id"] = id
+			items = append(items, item)
+		}
+		body, err := json.Marshal(map[string]any{"data": items, "next_cursor": page["next_cursor"]})
+		if err != nil {
+			t.Fatal(err)
+		}
+		pages = append(pages, respondFresh(200, string(body)))
+	}
+	client, tr, _ := fixtureClient(t, Config{}, pages...)
+
+	var params ListVerificationsParams
+	for name, v := range fmap(t, c, "params") {
+		value, _ := v.(string)
+		switch name {
+		case "status":
+			params.Status = []VerificationStatus{VerificationStatus(value)}
+		case "external_id":
+			params.ExternalID = value
+		case "limit":
+			n, err := strconv.Atoi(value)
+			if err != nil {
+				t.Fatal(err)
+			}
+			params.Limit = n
+		default:
+			t.Fatalf("unknown pagination param %q", name)
+		}
+	}
+	take := -1
+	if c["take"] != nil {
+		take = int(fint(t, c, "take"))
+	}
+	var ids []string
+	if take != 0 {
+		for v, err := range client.Verifications.All(context.Background(), params) {
+			if err != nil {
+				t.Fatal(err)
+			}
+			ids = append(ids, v.ID)
+			if take > 0 && len(ids) == take {
+				break
+			}
+		}
+	}
+	expect := fmap(t, c, "expect")
+	var wantIDs []string
+	for _, id := range flist(t, expect, "ids") {
+		wantIDs = append(wantIDs, id.(string))
+	}
+	if !reflect.DeepEqual(ids, wantIDs) && !(len(ids) == 0 && len(wantIDs) == 0) {
+		t.Fatalf("ids %v, want %v", ids, wantIDs)
+	}
+	queries := flist(t, expect, "queries")
+	seen := tr.Seen()
+	if len(seen) != len(queries) {
+		t.Fatalf("%d requests, want %d", len(seen), len(queries))
+	}
+	for i, r := range seen {
+		_, raw, _ := strings.Cut(r.RequestURI, "?")
+		want := map[string]string{}
+		for k, v := range queries[i].(map[string]any) {
+			want[k] = v.(string)
+		}
+		if got := decodedQuery(t, raw); !reflect.DeepEqual(got, want) {
+			t.Fatalf("request %d: query %v, want %v", i, got, want)
+		}
 	}
 }

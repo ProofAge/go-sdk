@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/rand"
 	"io"
+	"iter"
 	"mime/multipart"
 	"net/http"
 	"net/textproto"
@@ -75,6 +76,42 @@ func (s *VerificationsService) List(ctx context.Context, params ListVerification
 		return nil, err
 	}
 	return &out, nil
+}
+
+// All iterates every verification that List would return, page after page, following
+// NextCursor until it is nil (GET /v1/verifications). It takes the same filters as List,
+// starts at params.Cursor, and fetches a page only when the previous one is used up.
+// params.Limit is the page size, not a total.
+//
+//	for v, err := range client.Verifications.All(ctx, proofage.ListVerificationsParams{Status: []proofage.VerificationStatus{proofage.StatusApproved}}) {
+//		if err != nil {
+//			return err // yielded once; the sequence ends
+//		}
+//		fmt.Println(v.ID)
+//	}
+//
+// A failed page is yielded once as (nil, err) and ends the sequence. After a break no
+// further request is made.
+func (s *VerificationsService) All(ctx context.Context, params ListVerificationsParams) iter.Seq2[*Verification, error] {
+	return func(yield func(*Verification, error) bool) {
+		for {
+			page, err := s.List(ctx, params)
+			if err != nil {
+				yield(nil, err)
+				return
+			}
+			for i := range page.Data {
+				v := page.Data[i]
+				if !yield(&v, nil) {
+					return
+				}
+			}
+			if page.NextCursor == nil {
+				return
+			}
+			params.Cursor = *page.NextCursor
+		}
+	}
 }
 
 // Get returns one verification (GET /v1/verifications/{id}).

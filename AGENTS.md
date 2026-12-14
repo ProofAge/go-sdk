@@ -186,6 +186,17 @@ for {
 }
 ```
 
+`client.Verifications.All(ctx, ListVerificationsParams)` returns an `iter.Seq2[*Verification, error]` over every page with the same filters: it follows `NextCursor` until it is nil, starts at `Cursor`, fetches a page only when the previous one is used up, and `Limit` is the page size, not a total. A failed page is yielded once as `(nil, err)` and ends the sequence; after a `break` no further request is made.
+
+```go
+for v, err := range client.Verifications.All(ctx, proofage.ListVerificationsParams{Limit: 100}) {
+	if err != nil {
+		return err
+	}
+	_ = v
+}
+```
+
 ### GET /verifications/{verification} — `client.Verifications.Get(ctx, id)` → `*Verification`
 Request: none.
 Response: same as create **without** `url`.

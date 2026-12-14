@@ -100,6 +100,17 @@ func ExampleVerificationsService_UploadMedia() {
 	}
 }
 
+func ExampleVerificationsService_All() {
+	client, _ := proofage.NewClient(proofage.Config{})
+	params := proofage.ListVerificationsParams{Status: []proofage.VerificationStatus{proofage.StatusApproved}, Limit: 100}
+	for v, err := range client.Verifications.All(context.Background(), params) {
+		if err != nil {
+			log.Fatal(err)
+		}
+		fmt.Println(v.ID, v.Status)
+	}
+}
+
 func ExampleVerificationsService_DownloadMediaTo() {
 	client, _ := proofage.NewClient(proofage.Config{})
 	err := client.Verifications.DownloadMediaTo(context.Background(), "VERIFICATION_ID", "MEDIA_ID", "front.jpg")

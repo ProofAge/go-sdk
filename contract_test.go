@@ -113,6 +113,8 @@ func operations() map[string]operation {
 			request: CreateVerificationParams{}, requestTag: "json", response: CreatedVerification{}, status: "201"},
 		"verifications.list": {method: "GET", path: "/verifications", service: "Verifications", call: "List",
 			query: ListVerificationsParams{}, response: VerificationList{}},
+		"verifications.all": {method: "GET", path: "/verifications", service: "Verifications", call: "All",
+			query: ListVerificationsParams{}, response: VerificationList{}},
 		"verifications.get": {method: "GET", path: "/verifications/{verification}", service: "Verifications", call: "Get", response: Verification{}},
 		"verifications.accept_consent": {method: "POST", path: "/verifications/{verification}/consent", service: "Verifications", call: "AcceptConsent",
 			request: AcceptConsentParams{}, requestTag: "json", response: AcceptConsentResult{}},
@@ -308,7 +310,7 @@ func TestContractResponseStructsMatchTheSpecWhereItDescribesThem(t *testing.T) {
 	}
 	sort.Strings(checked)
 	want := []string{
-		"verifications.accept_consent", "verifications.create", "verifications.document", "verifications.erase_personal_data",
+		"verifications.accept_consent", "verifications.all", "verifications.create", "verifications.document", "verifications.erase_personal_data",
 		"verifications.estimation", "verifications.get", "verifications.list", "verifications.set_test_outcome",
 		"webhook_subscriptions.create", "webhook_subscriptions.list", "workspace.consent", "workspace.get",
 	}
