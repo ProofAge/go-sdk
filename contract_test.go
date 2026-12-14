@@ -458,29 +458,46 @@ func TestContractEnumsMatchTheSpec(t *testing.T) {
 
 func TestContractSubscriptionAndListStatuses(t *testing.T) {
 	spec := loadSpec(t)
-	all := map[string]bool{}
-	for _, s := range strs(StatusCreated, StatusStarted, StatusSubmitted, StatusResubmissionRequested, StatusApproved, StatusDeclined,
-		StatusAbandoned, StatusExpired, StatusReview, StatusDocumentsRequired) {
-		all[s] = true
+	facts := loadFacts(t)
+	known := map[string]bool{}
+	for _, s := range facts.Statuses {
+		known[s.Value] = true
 	}
 	statuses := dig(requestSchema(spec, "/webhook-subscriptions", "post"), "properties", "statuses")
-	for _, s := range enumValues(spec, statuses) {
-		if !all[s] {
-			t.Errorf("subscription status %q is not a Status constant", s)
-		}
+	enum := append([]string(nil), enumValues(spec, statuses)...)
+	sort.Strings(enum)
+	var subscribable []string
+	for _, s := range SubscribableStatuses() {
+		subscribable = append(subscribable, string(s))
 	}
+	sort.Strings(subscribable)
+	if !reflect.DeepEqual(enum, subscribable) {
+		t.Errorf("the subscription's statuses enum is %v, SubscribableStatuses() is %v", enum, subscribable)
+	}
+
 	var description string
 	for _, p := range asSlice(dig(spec, "paths", "/verifications", "get", "parameters")) {
 		if dig(p, "name") == "status" {
 			description, _ = dig(p, "description").(string)
 		}
 	}
-	for s := range all {
-		// documents_required comes from the attempt, not from the verification, so the list
-		// filter does not take it.
-		if s != string(StatusDocumentsRequired) && !strings.Contains(description, "`"+s+"`") {
-			t.Errorf("the status filter's description does not name %q", s)
+	// The first sentence lists the values the filter takes; a later one may name a status
+	// that is listed but cannot be filtered on.
+	sentence, _, _ := strings.Cut(description, ". ")
+	var named []string
+	for _, part := range strings.Split(sentence, "`")[1:] {
+		if known[part] {
+			named = append(named, part)
 		}
+	}
+	var filterable []string
+	for _, s := range FilterableStatuses() {
+		filterable = append(filterable, string(s))
+	}
+	sort.Strings(named)
+	sort.Strings(filterable)
+	if !reflect.DeepEqual(named, filterable) {
+		t.Errorf("the status filter's description names %v, FilterableStatuses() is %v", named, filterable)
 	}
 }
 

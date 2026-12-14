@@ -16,26 +16,11 @@ func String(v string) *string { return &v }
  * Enums. All are open: a value the SDK does not know yet arrives as is.
  * ------------------------------------------------------------------------- */
 
-// VerificationStatus is the status of a verification. The type is open: treat a value you
-// do not know gracefully.
-type VerificationStatus string
+// IsApproved reports whether the status is approved.
+func (s VerificationStatus) IsApproved() bool { return s == StatusApproved }
 
-// Known verification statuses.
-const (
-	StatusCreated               VerificationStatus = "created"
-	StatusStarted               VerificationStatus = "started"
-	StatusSubmitted             VerificationStatus = "submitted"
-	StatusResubmissionRequested VerificationStatus = "resubmission_requested"
-	StatusApproved              VerificationStatus = "approved"
-	StatusDeclined              VerificationStatus = "declined"
-	StatusAbandoned             VerificationStatus = "abandoned"
-	StatusExpired               VerificationStatus = "expired"
-	StatusReview                VerificationStatus = "review"
-	// StatusDocumentsRequired comes from the latest attempt's state, not from the
-	// verification: a verification waiting for a document is stored as started and
-	// listed as documents_required. It is not a status ListVerificationsParams filters on.
-	StatusDocumentsRequired VerificationStatus = "documents_required"
-)
+// NeedsResubmission reports whether the person is asked to submit again.
+func (s VerificationStatus) NeedsResubmission() bool { return s == StatusResubmissionRequested }
 
 // MediaType is the kind of image an upload carries.
 type MediaType string
@@ -342,7 +327,8 @@ type Verification struct {
 	ExternalMetadata any                `json:"external_metadata"`
 	RedirectURL      *string            `json:"redirect_url"`
 	Status           VerificationStatus `json:"status"`
-	// Reason is a reason code, only on resubmission_requested and declined.
+	// Reason is a reason code, only on resubmission_requested and declined; nil otherwise,
+	// a resubmission_requested without a reason included. ReasonInfo looks it up.
 	Reason            *string        `json:"reason"`
 	DuplicateCheck    DuplicateCheck `json:"duplicate_check"`
 	Erasure           *Erasure       `json:"erasure"`
@@ -351,6 +337,17 @@ type Verification struct {
 	UpdatedAt         time.Time      `json:"updated_at"`
 	// Reauth is only on a face re-verification (created with ReferenceVerificationID).
 	Reauth *Reauth `json:"reauth,omitempty"`
+}
+
+// ReasonInfo returns what the API spec says about Reason (its outcome and scope). It
+// returns false when there is no reason, or the code is one this version of the SDK does not
+// know (a retired one, or one added later): handle that as a reason you cannot classify,
+// not as an error. Reason itself is never changed.
+func (v *Verification) ReasonInfo() (ReasonInfo, bool) {
+	if v == nil || v.Reason == nil {
+		return ReasonInfo{}, false
+	}
+	return LookupReason(*v.Reason)
 }
 
 // CreatedVerification is the answer of POST /v1/verifications: the verification and the

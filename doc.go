@@ -42,3 +42,5 @@
 //
 // See AGENTS.md next to the source for the full response contract.
 package proofage
+
+//go:generate go run ./internal/cmd/genfacts

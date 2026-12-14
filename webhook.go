@@ -167,6 +167,16 @@ type WebhookEvent struct {
 	Raw []byte `json:"-"`
 }
 
+// ReasonInfo returns what the API spec says about Reason (its outcome and scope). It
+// returns false when there is no reason, or the code is one this version of the SDK does not
+// know: handle that as a reason you cannot classify, not as an error.
+func (e *WebhookEvent) ReasonInfo() (ReasonInfo, bool) {
+	if e == nil || e.Reason == nil {
+		return ReasonInfo{}, false
+	}
+	return LookupReason(*e.Reason)
+}
+
 // ParseWebhookEvent decodes a webhook body without checking its signature. Use it after
 // signature.VerifyWebhook in a framework that gives you the raw bytes. An empty body, a
 // body that is not a JSON object, or one that does not decode returns a *WebhookError with
