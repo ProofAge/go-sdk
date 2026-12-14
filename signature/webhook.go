@@ -3,6 +3,7 @@ package signature
 import (
 	"crypto/hmac"
 	"crypto/subtle"
+	"errors"
 	"fmt"
 	"strconv"
 	"time"
@@ -25,6 +26,10 @@ const (
 // DefaultTolerance is the largest accepted distance between a webhook's timestamp and the clock.
 const DefaultTolerance = 300 * time.Second
 
+// ErrProofAge is the base every error of the SDK matches with errors.Is. The root package
+// re-exports this value as proofage.ErrProofAge, so a match works through either import.
+var ErrProofAge = errors.New("proofage: error")
+
 // WebhookError is the reason a webhook was refused.
 type WebhookError struct {
 	// Code is one of the Code constants.
@@ -40,6 +45,9 @@ type WebhookError struct {
 func (e *WebhookError) Error() string {
 	return "proofage webhook: " + e.Code + ": " + e.Message
 }
+
+// Is reports that a WebhookError is an ErrProofAge.
+func (e *WebhookError) Is(target error) bool { return target == ErrProofAge }
 
 func webhookErr(code, message string, status int) *WebhookError {
 	return &WebhookError{Code: code, Message: message, HTTPStatus: status}

@@ -6,10 +6,21 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/ProofAge/go-sdk/signature"
 )
+
+// ErrProofAge is the base every error of this SDK matches with errors.Is: an *APIError, a
+// *TransportError, a *ConfigError and a *WebhookError, also when the caller wrapped it with
+// fmt.Errorf("...: %w", err). It is the same value as signature.ErrProofAge, so the match
+// works through either import. Catch it to catch everything the SDK raises; use the kind
+// sentinels below, or errors.As, to tell the kinds apart.
+var ErrProofAge = signature.ErrProofAge
 
 // Sentinel errors for errors.Is. An *APIError matches the one for its HTTP status.
 var (
+	// ErrBadRequest matches a 400, such as IDEMPOTENCY_KEY_INVALID.
+	ErrBadRequest = errors.New("proofage: bad request (400)")
 	// ErrAuthentication matches a 401: a missing or wrong key or signature, or a clock too far off.
 	ErrAuthentication = errors.New("proofage: authentication failed (401)")
 	// ErrPaymentRequired matches a 402, such as PAYMENT_METHOD_REQUIRED.
@@ -81,8 +92,12 @@ func (e *APIError) Error() string {
 // Is makes errors.Is(err, ErrNotFound) and the other sentinels work.
 func (e *APIError) Is(target error) bool {
 	switch target {
+	case ErrProofAge:
+		return true
 	case ErrUnexpectedResponse:
 		return e.unexpected
+	case ErrBadRequest:
+		return !e.unexpected && e.StatusCode == 400
 	case ErrAuthentication:
 		return !e.unexpected && e.StatusCode == 401
 	case ErrPaymentRequired:
@@ -119,6 +134,9 @@ func (e *TransportError) Error() string {
 // Unwrap returns the cause.
 func (e *TransportError) Unwrap() error { return e.Err }
 
+// Is reports that a TransportError is an ErrProofAge.
+func (e *TransportError) Is(target error) bool { return target == ErrProofAge }
+
 // ConfigError is an invalid setting, found by NewClient or by a call's own checks
 // before anything is sent. It never contains a key.
 type ConfigError struct {
@@ -130,6 +148,9 @@ type ConfigError struct {
 func (e *ConfigError) Error() string {
 	return "proofage: invalid " + e.Field + ": " + e.Message
 }
+
+// Is reports that a ConfigError is an ErrProofAge.
+func (e *ConfigError) Is(target error) bool { return target == ErrProofAge }
 
 // parsedError is what parseErrorBody pulls out of an error body.
 type parsedError struct {

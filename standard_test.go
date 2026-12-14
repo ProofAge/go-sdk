@@ -7,20 +7,26 @@ package proofage
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
+	"net"
+	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"sort"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/ProofAge/go-sdk/signature"
 )
@@ -39,6 +45,8 @@ var runners = map[string]fixtureKind{
 	"hmac.multipart":   runHMACMultipart,
 	"hmac.timestamped": runHMACTimestamped,
 	"hmac.webhook":     runHMACWebhook,
+	"error.response":   runErrorResponse,
+	"error.transport":  runErrorTransport,
 }
 
 // namedSkips are kinds of a SHOULD feature that this SDK does not implement, listed in
@@ -48,8 +56,6 @@ var namedSkips = map[string]bool{}
 // pendingKinds are kinds whose runner a later task of the work writes; the last task
 // deletes this table.
 var pendingKinds = map[string]bool{
-	"error.response":     true,
-	"error.transport":    true,
 	"retry.sequence":     true,
 	"pagination.iterate": true,
 	"path.segment":       true,
@@ -509,4 +515,184 @@ func TestSchemaValidatorRejectsWhatItShould(t *testing.T) {
 	if errs := validateSchema(map[string]any{"a": json.Number("1")}, map[string]any{"minimum": json.Number("1"), "x-unknown": true}, nil); len(errs) == 0 || !strings.Contains(errs[0], "x-unknown") {
 		t.Errorf("an unsupported keyword was not reported: %v", errs)
 	}
+}
+
+/* ------------------------------------------------------------------------
+ * A client over a scripted transport, on the fixture clock
+ * ---------------------------------------------------------------------- */
+
+const (
+	fixtureClock  = 1795049078
+	fixtureSecret = "vector-secret-2026"
+)
+
+// fixtureClient builds a client with the fixture secret over a scripted transport and a
+// fake clock that starts at the fixture clock and moves only when the SDK sleeps.
+func fixtureClient(t testing.TB, cfg Config, steps ...step) (*Client, *scriptTransport, *fakeTime) {
+	t.Helper()
+	tr := &scriptTransport{steps: steps}
+	ft := &fakeTime{now: time.Unix(fixtureClock, 0)}
+	cfg.APIKey, cfg.SecretKey = testAPIKey, fixtureSecret
+	cfg.HTTPClient = &http.Client{Transport: tr}
+	cfg.Clock = ft.Now
+	c, err := NewClient(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.core.sleep = ft.Sleep
+	return c, tr, ft
+}
+
+// responseStep turns the fixture's {"status", "headers", "body"} into a scripted answer.
+func responseStep(t testing.TB, resp map[string]any) step {
+	t.Helper()
+	var headers []string
+	for k, v := range fmap(t, resp, "headers") {
+		headers = append(headers, k, fmt.Sprint(v))
+	}
+	return respondFresh(int(fint(t, resp, "status")), fstr(t, resp, "body"), headers...)
+}
+
+// timeoutError is a transport error that may have reached the server: a timeout.
+type timeoutError struct{}
+
+func (timeoutError) Error() string   { return "i/o timeout" }
+func (timeoutError) Timeout() bool   { return true }
+func (timeoutError) Temporary() bool { return true }
+
+// transportErrorFor is the error of a fixture's {"transport": "not_sent" | "sent"}.
+func transportErrorFor(t testing.TB, kind string) error {
+	t.Helper()
+	switch kind {
+	case "not_sent":
+		return &net.OpError{Op: "dial", Net: "tcp", Err: errors.New("connection refused")}
+	case "sent":
+		return timeoutError{}
+	}
+	t.Fatalf("unknown transport %q", kind)
+	return nil
+}
+
+/* ------------------------------------------------------------------------
+ * error.* runners
+ * ---------------------------------------------------------------------- */
+
+var errorKindSentinels = map[string]error{
+	"bad_request":      ErrBadRequest,
+	"authentication":   ErrAuthentication,
+	"payment_required": ErrPaymentRequired,
+	"permission":       ErrPermissionDenied,
+	"not_found":        ErrNotFound,
+	"conflict":         ErrConflict,
+	"validation":       ErrValidation,
+	"rate_limit":       ErrRateLimited,
+	"server":           ErrServer,
+}
+
+// assertErrorKind checks err against a fixture's error expectation: its kind, which also
+// descends from the base, and the status, code, retry_after and field_errors it carries
+// when the expectation gives them.
+func assertErrorKind(t testing.TB, err error, expect map[string]any) {
+	t.Helper()
+	kind := fstr(t, expect, "error_kind")
+	if err == nil {
+		t.Fatalf("no error, want a %s error", kind)
+	}
+	if !errors.Is(err, ErrProofAge) {
+		t.Fatalf("the error does not descend from the base: %T %v", err, err)
+	}
+	var (
+		apiErr *APIError
+		code   string
+	)
+	switch kind {
+	case "network":
+		var te *TransportError
+		if !errors.As(err, &te) || errors.Unwrap(te) == nil {
+			t.Fatalf("want a network error that keeps its cause, got %T %v", err, err)
+		}
+	case "webhook_verification":
+		var we *WebhookError
+		if !errors.As(err, &we) {
+			t.Fatalf("want a webhook verification error, got %T %v", err, err)
+		}
+		code = we.Code
+	case "base":
+		if !errors.As(err, &apiErr) {
+			t.Fatalf("want the base API error, got %T %v", err, err)
+		}
+		for name, sentinel := range errorKindSentinels {
+			if errors.Is(err, sentinel) {
+				t.Fatalf("a base error must carry no narrower kind, but it matches %s", name)
+			}
+		}
+		code = apiErr.Code
+	default:
+		want, known := errorKindSentinels[kind]
+		if !known {
+			t.Fatalf("unknown error_kind %q", kind)
+		}
+		for name, sentinel := range errorKindSentinels {
+			if errors.Is(err, sentinel) != (sentinel == want) {
+				t.Fatalf("a %s error: matches %s = %v", kind, name, !(sentinel == want))
+			}
+		}
+		if !errors.As(err, &apiErr) {
+			t.Fatalf("want an *APIError, got %T %v", err, err)
+		}
+		code = apiErr.Code
+	}
+	if want, has := expect["status"]; has && want != nil {
+		if apiErr == nil || int64(apiErr.StatusCode) != fint(t, expect, "status") {
+			t.Fatalf("status: got %v, want %v", apiErr, want)
+		}
+	}
+	if want, has := expect["code"]; has {
+		wantCode, _ := want.(string) // null is an empty code
+		if code != wantCode {
+			t.Fatalf("code %q, want %q", code, wantCode)
+		}
+	}
+	if want, has := expect["retry_after"]; has {
+		var seconds int64
+		if want != nil {
+			seconds = fint(t, expect, "retry_after")
+		}
+		if apiErr == nil || apiErr.RetryAfter != time.Duration(seconds)*time.Second {
+			t.Fatalf("retry_after: got %v, want %d s", apiErr, seconds)
+		}
+	}
+	if want, has := expect["field_errors"]; has {
+		wanted := map[string][]string{}
+		for field, msgs := range want.(map[string]any) {
+			for _, m := range msgs.([]any) {
+				wanted[field] = append(wanted[field], m.(string))
+			}
+		}
+		if apiErr == nil || !reflect.DeepEqual(apiErr.ValidationErrors, wanted) {
+			t.Fatalf("field_errors: got %v, want %v", apiErr, wanted)
+		}
+	}
+}
+
+// errorsOperation checks the file-level call every errors.json case goes through.
+func errorsCall(t testing.TB, file map[string]any, c *Client) error {
+	t.Helper()
+	if fstr(t, file, "operation") != "getVerification" {
+		t.Fatalf("unknown operation %q", file["operation"])
+	}
+	_, err := c.Verifications.Get(context.Background(), fstr(t, fmap(t, file, "args"), "verification"))
+	return err
+}
+
+func runErrorResponse(t testing.TB, file, c map[string]any) {
+	t.Helper()
+	client, _, _ := fixtureClient(t, Config{RetryAttempts: 1}, responseStep(t, fmap(t, c, "response")))
+	assertErrorKind(t, errorsCall(t, file, client), fmap(t, c, "expect"))
+}
+
+func runErrorTransport(t testing.TB, file, c map[string]any) {
+	t.Helper()
+	client, _, _ := fixtureClient(t, Config{RetryAttempts: 1}, failWith(transportErrorFor(t, fstr(t, c, "transport"))))
+	assertErrorKind(t, errorsCall(t, file, client), fmap(t, c, "expect"))
 }

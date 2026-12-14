@@ -70,6 +70,7 @@ case errors.Is(err, proofage.ErrRateLimited):       // 429, after the retries ra
 
 | Sentinel | Status | Notes |
 |---|---|---|
+| `ErrBadRequest` | 400 | such as `IDEMPOTENCY_KEY_INVALID` |
 | `ErrAuthentication` | 401 | also `TIMESTAMP_OUT_OF_RANGE` (second time), `REPLAYED_REQUEST` (second time), `MISSING_SIGNATURE` |
 | `ErrPaymentRequired` | 402 | code `PAYMENT_METHOD_REQUIRED`; `ErrorData` has `free_verifications_remaining`, `trial_ends_at`, `trial_active` |
 | `ErrPermissionDenied` | 403 | `TEST_WORKSPACE_ONLY` from `SetTestOutcome` in a live workspace; `VERIFICATION_MISMATCH` from `ErasePersonalData` |
@@ -78,6 +79,7 @@ case errors.Is(err, proofage.ErrRateLimited):       // 429, after the retries ra
 | `ErrValidation` | 422 | `ValidationErrors`; media rejections carry `Code` (e.g. `FACE_NOT_FOUND`); also `INVALID_STATUS`, `WEBHOOK_SUBSCRIPTION_LIMIT`, `VERIFICATION_NOT_FINAL`, `VALIDATION_ERROR`, `MISSING_REQUIRED_MEDIA` |
 | `ErrRateLimited` | 429 | `RetryAfter` set when sent; `RATE_LIMIT`, `REAUTH_RATE_LIMITED` |
 | `ErrServer` | 5xx | `ERASURE_FAILED` (503) from `ErasePersonalData` |
+| `ErrProofAge` | any | the base: true for every error of the SDK (`*APIError`, `*TransportError`, `*ConfigError`, `*WebhookError`), also wrapped with `%w` |
 | `ErrUnexpectedResponse` | any | a 2xx that is not JSON or does not decode (`BaseURL` most likely points at a website), an empty 2xx where a struct is promised, or a redirect |
 
 The API uses four error body shapes; the client reads all of them:
