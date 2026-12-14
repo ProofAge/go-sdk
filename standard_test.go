@@ -1202,8 +1202,9 @@ func runPaginationIterate(t testing.TB, file, c map[string]any) {
 		take = int(fint(t, c, "take"))
 	}
 	var ids []string
-	if take != 0 {
-		for v, err := range client.Verifications.All(context.Background(), params) {
+	seq := client.Verifications.All(context.Background(), params)
+	if take != 0 { // take 0 reads nothing: the sequence is made but not ranged over
+		for v, err := range seq {
 			if err != nil {
 				t.Fatal(err)
 			}

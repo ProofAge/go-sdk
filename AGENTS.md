@@ -214,7 +214,7 @@ for {
 }
 ```
 
-`client.Verifications.All(ctx, ListVerificationsParams)` returns an `iter.Seq2[*Verification, error]` over every page with the same filters: it follows `NextCursor` until it is nil, starts at `Cursor`, fetches a page only when the previous one is used up, and `Limit` is the page size, not a total. A failed page is yielded once as `(nil, err)` and ends the sequence; after a `break` no further request is made.
+`client.Verifications.All(ctx, ListVerificationsParams)` returns an `iter.Seq2[*Verification, error]` over every page with the same filters: it follows `NextCursor` until it is nil, starts at `Cursor`, fetches a page only when the previous one is used up, and `Limit` is the page size, not a total. The sequence can be ranged over more than once: every walk starts again from `Cursor`. A failed page is yielded once as `(nil, err)` and ends the sequence, and so does a `next_cursor` the walk has already used (an `*APIError` matching `ErrUnexpectedResponse`, instead of looping); after a `break` no further request is made.
 
 ```go
 for v, err := range client.Verifications.All(ctx, proofage.ListVerificationsParams{Limit: 100}) {

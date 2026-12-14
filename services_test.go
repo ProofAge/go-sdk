@@ -361,3 +361,64 @@ func TestAllYieldsEachItemAsItsOwnValue(t *testing.T) {
 		t.Fatalf("%v", got)
 	}
 }
+
+func TestAllCanBeRangedOverTwice(t *testing.T) {
+	c, tr, _ := testClient(t, respond(200, listPage([]string{"a"}, "c2")), respond(200, listPage([]string{"b"}, "")),
+		respond(200, listPage([]string{"a"}, "c2")), respond(200, listPage([]string{"b"}, "")))
+	seq := c.Verifications.All(context.Background(), ListVerificationsParams{Limit: 1})
+	for round := 0; round < 2; round++ {
+		var ids []string
+		for v, err := range seq {
+			if err != nil {
+				t.Fatal(err)
+			}
+			ids = append(ids, v.ID)
+		}
+		if strings.Join(ids, ",") != "a,b" {
+			t.Fatalf("round %d: %v", round, ids)
+		}
+	}
+	seen := tr.Seen()
+	if len(seen) != 4 || strings.Contains(seen[0].RequestURI, "cursor") || strings.Contains(seen[2].RequestURI, "cursor") ||
+		!strings.Contains(seen[1].RequestURI, "cursor=c2") || !strings.Contains(seen[3].RequestURI, "cursor=c2") {
+		t.Fatalf("requests: %v", seen)
+	}
+}
+
+func TestAllStopsWithAnErrorOnARepeatedCursor(t *testing.T) {
+	for name, steps := range map[string][]step{
+		"same cursor again":  {respond(200, listPage([]string{"a"}, "c2")), respond(200, listPage([]string{"b"}, "c2"))},
+		"back to an earlier": {respond(200, listPage([]string{"a"}, "c2")), respond(200, listPage([]string{"b"}, "c3")), respond(200, listPage([]string{"c"}, "c2"))},
+	} {
+		c, tr, _ := testClient(t, steps...)
+		var ids []string
+		var errs []error
+		for v, err := range c.Verifications.All(context.Background(), ListVerificationsParams{}) {
+			if err != nil {
+				if v != nil {
+					t.Error("an item came with the error")
+				}
+				errs = append(errs, err)
+				continue
+			}
+			ids = append(ids, v.ID)
+		}
+		if len(errs) != 1 || !errors.Is(errs[0], ErrUnexpectedResponse) || !errors.Is(errs[0], ErrProofAge) || len(ids) == 0 {
+			t.Errorf("%s: ids %v errs %v", name, ids, errs)
+		}
+		if len(tr.Seen()) > len(steps) {
+			t.Errorf("%s: %d requests, the walk went on", name, len(tr.Seen()))
+		}
+	}
+	// A starting cursor counts as seen.
+	c, _, _ := testClient(t, respond(200, listPage([]string{"a"}, "c1")))
+	n := 0
+	for _, err := range c.Verifications.All(context.Background(), ListVerificationsParams{Cursor: "c1"}) {
+		if err != nil {
+			n++
+		}
+	}
+	if n != 1 {
+		t.Errorf("a next_cursor equal to the starting cursor must stop the walk with one error, got %d", n)
+	}
+}

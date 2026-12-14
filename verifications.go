@@ -81,7 +81,8 @@ func (s *VerificationsService) List(ctx context.Context, params ListVerification
 // All iterates every verification that List would return, page after page, following
 // NextCursor until it is nil (GET /v1/verifications). It takes the same filters as List,
 // starts at params.Cursor, and fetches a page only when the previous one is used up.
-// params.Limit is the page size, not a total.
+// params.Limit is the page size, not a total. The returned sequence can be ranged over
+// more than once: every walk starts again from params.Cursor.
 //
 //	for v, err := range client.Verifications.All(ctx, proofage.ListVerificationsParams{Status: []proofage.VerificationStatus{proofage.StatusApproved}}) {
 //		if err != nil {
@@ -90,12 +91,20 @@ func (s *VerificationsService) List(ctx context.Context, params ListVerification
 //		fmt.Println(v.ID)
 //	}
 //
-// A failed page is yielded once as (nil, err) and ends the sequence. After a break no
-// further request is made.
+// A failed page is yielded once as (nil, err) and ends the sequence, and so does a
+// next_cursor the walk has already used (an *APIError matching ErrUnexpectedResponse). After
+// a break no further request is made.
 func (s *VerificationsService) All(ctx context.Context, params ListVerificationsParams) iter.Seq2[*Verification, error] {
 	return func(yield func(*Verification, error) bool) {
+		// Each walk starts from the params the caller gave, so the same sequence can be
+		// ranged over again and starts from page one every time.
+		p := params
+		seen := map[string]bool{}
+		if p.Cursor != "" {
+			seen[p.Cursor] = true
+		}
 		for {
-			page, err := s.List(ctx, params)
+			page, err := s.List(ctx, p)
 			if err != nil {
 				yield(nil, err)
 				return
@@ -109,7 +118,18 @@ func (s *VerificationsService) All(ctx context.Context, params ListVerifications
 			if page.NextCursor == nil {
 				return
 			}
-			params.Cursor = *page.NextCursor
+			next := *page.NextCursor
+			if seen[next] {
+				// A cursor that repeats would loop forever.
+				yield(nil, &APIError{
+					StatusCode: http.StatusOK, Method: http.MethodGet, Path: "/" + s.c.version + "/verifications",
+					Message:    "the API answered a next_cursor that this walk already used; stopping instead of looping",
+					unexpected: true,
+				})
+				return
+			}
+			seen[next] = true
+			p.Cursor = next
 		}
 	}
 }
