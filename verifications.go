@@ -397,7 +397,7 @@ func (s *VerificationsService) BlockFace(ctx context.Context, id string, params 
 // stay; the returned verification carries an Erasure block, and Document then reads nil
 // fields and media without a URL. No webhook is sent.
 //
-// Only approved, declined, abandoned and expired verifications can be erased: any other
+// Only approved, declined, abandoned, expired and live review verifications can be erased: any other
 // status returns an error matching ErrValidation with Code VERIFICATION_NOT_FINAL, and a
 // missing or unknown reason code, or other without a Reason, one with VALIDATION_ERROR.
 // Calling it again on an erased verification returns the verification again.
