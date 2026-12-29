@@ -2344,7 +2344,7 @@
                     {
                       "error": {
                         "code": "VERIFICATION_NOT_FINAL",
-                        "message": "A verification in the submitted status cannot be erased. Only approved, declined, abandoned and expired verifications can."
+                        "message": "A verification in the submitted status cannot be erased. Only approved, declined, abandoned and expired verifications can, and a live one in review."
                       }
                     }
                   ],

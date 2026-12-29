@@ -47,6 +47,18 @@ func TestGenerateRefusesANameCollisionAndABadCharacter(t *testing.T) {
 	}
 }
 
+// The standard: an SDK never fails on an outcome it does not know, so a newer spec still generates.
+func TestGenerateKeepsAnOutcomeItDoesNotKnow(t *testing.T) {
+	held := `{"code":"document.face.mismatch","outcome":"held","scope":"document"}`
+	out, err := Generate(spec(held, okStatus))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(out), `ReasonOutcomeHeld ReasonOutcome = "held"`) {
+		t.Errorf("the outcome is missing:\n%s", out)
+	}
+}
+
 func TestGenerateRefusesASpecWithoutFacts(t *testing.T) {
 	if _, err := Generate([]byte(`{"openapi":"3.1.0","paths":{}}`)); err == nil {
 		t.Error("a spec without x-proofage was accepted")

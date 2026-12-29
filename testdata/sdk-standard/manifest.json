@@ -36,7 +36,7 @@
       ]
     },
     "fixtures/webhook-vectors.json": {
-      "sha256": "f02cb1404eea3e8f89f00a79b946bec382c99bdf6d1f3750004eddc2f8037abb",
+      "sha256": "31ef582caf9eef77afa8c4bc3ef7ecdf663e7eac4cb489b66431ba21afa3f6d6",
       "kinds": [
         "webhook.sign",
         "webhook.verify"

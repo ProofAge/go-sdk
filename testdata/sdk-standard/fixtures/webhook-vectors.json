@@ -101,12 +101,12 @@
       "name": "review with a reason and expected details",
       "now": 1795049078,
       "headers": {
-        "X-HMAC-Signature": "79d73792c23002b456cf3ee718d4de473e9cdb1b55a4996c457daef2d5dcab3b",
+        "X-HMAC-Signature": "fcd4dff3ef53591fc7c357f42fb8caaa4fb7ed17bb68539c9b08f325c4d96969",
         "X-Timestamp": "1795049078",
         "X-Auth-Client": "vector-api-key-2026",
         "X-ProofAge-Webhook-Delivery-Id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
       },
-      "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"review\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":\"expected_details.name.mismatch\",\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}},\"expected_details\":{\"result\":\"mismatch\",\"fields\":{\"first_name\":{\"result\":\"match\",\"expected\":\"Jane\",\"document\":\"JANE\"},\"last_name\":{\"result\":\"mismatch\",\"expected\":\"Smith\",\"document\":\"DOE\"},\"date_of_birth\":{\"result\":\"match\",\"expected\":\"1990-04-12\",\"document\":\"1990-04-12\"}}}}",
+      "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"review\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":\"expected_details.name.mismatch\",\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"middle_name\":null,\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"gender\":\"F\",\"nationality\":\"DE\",\"place_of_birth\":\"BERLIN\",\"address\":null,\"document_number\":\"C01X00T47\",\"issue_date\":\"2020-04-14\",\"expiry_date\":\"2030-04-13\"}},\"expected_details\":{\"result\":\"mismatch\",\"fields\":{\"first_name\":{\"result\":\"match\",\"expected\":\"Jane\",\"document\":\"JANE\"},\"last_name\":{\"result\":\"mismatch\",\"expected\":\"Smith\",\"document\":\"DOE\"},\"date_of_birth\":{\"result\":\"match\",\"expected\":\"1990-04-12\",\"document\":\"1990-04-12\"}}}}",
       "expect": {
         "valid": true,
         "via": "raw",
