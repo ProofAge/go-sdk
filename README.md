@@ -64,7 +64,7 @@ choose what the document says; fields left empty stay made up:
 
 ```go
 v, err := client.Verifications.SetTestOutcome(ctx, id, proofage.SetTestOutcomeParams{
-	Status:   proofage.OutcomeApproved, // Document is not allowed with OutcomeReview
+	Status:   proofage.OutcomeApproved, // with OutcomeReview, Document only rehearses a mismatch of expected details
 	Document: &proofage.TestDocument{FirstName: "Erika", DateOfBirth: "2010-01-02"},
 })
 ```

@@ -2344,7 +2344,7 @@
                     {
                       "error": {
                         "code": "VERIFICATION_NOT_FINAL",
-                        "message": "A verification in the review status cannot be erased. Only approved, declined, abandoned and expired verifications can."
+                        "message": "A verification in the submitted status cannot be erased. Only approved, declined, abandoned and expired verifications can."
                       }
                     }
                   ],
@@ -2501,7 +2501,7 @@
     "/verifications/{verification}/test-outcome": {
       "post": {
         "operationId": "setTestVerificationOutcome",
-        "description": "Test workspaces only: finishes a verification with the given status without a person going\nthrough the widget, so an integration's handling of each outcome can be tested end to end.\nA verification nobody has opened is moved through `started` and `submitted` first, as a\nperson's submission would move it, so the outcome is the only decision webhooks are sent for.\nWorks from `created`, `started`, `submitted`, `review` and `resubmission_requested`.\n\nAnswers with the verification, as Get verification status does. A test face re-verification is\ndecided the same way.\n\nNobody reads a document in a test workspace, so in a document check `approved`, `declined`\nand `resubmission_requested` fill it with made-up values (last name `SAMPLE`, a document\nnumber starting `TEST`), which Get verification document and the webhooks then carry.\n`review` leaves the document empty, unless the session has `expected_details`: then `review` also\ntakes a `document`, and rehearses a mismatch. The document is compared as a live one is, and the\n`reason` follows from the comparison; a document that would not send the verification to `review`\nis refused with 422. Send `document` to choose values yourself, for instance\na person of a given name and age; the values left out stay made up. It takes the fields the\nworkspace's flow publishes (an age workspace: the type, issuing country and subdivision, first\nname, last name, date of birth and document number; a KYC workspace: all of them), in the\nformat they come back in. It is refused for a check that reads no document, and with `review` on a\nsession without `expected_details`.",
+        "description": "Test workspaces only: finishes a verification with the given status without a person going\nthrough the widget, so an integration's handling of each outcome can be tested end to end.\nA verification nobody has opened is moved through `started` and `submitted` first, as a\nperson's submission would move it, so the outcome is the only decision webhooks are sent for.\nWorks from `created`, `started`, `submitted`, `review` and `resubmission_requested`.\n\nAnswers with the verification, as Get verification status does. A test face re-verification is\ndecided the same way.\n\nNobody reads a document in a test workspace, so in a document check `approved`, `declined`\nand `resubmission_requested` fill it with made-up values (last name `SAMPLE`, a document\nnumber starting `TEST`), which Get verification document and the webhooks then carry.\n`review` leaves the document empty, unless the session has `expected_details`: then `review` also\ntakes a `document`, and rehearses a mismatch. The document is compared as a live one is, and the\n`reason` follows from the comparison; a document that would not send the verification to `review`\nis refused with 422 (`INVALID_STATUS`), and so is a session already in `review`. Send `document` to\nchoose values yourself, for instance\na person of a given name and age; the values left out stay made up. It takes the fields the\nworkspace's flow publishes (an age workspace: the type, issuing country and subdivision, first\nname, last name, date of birth and document number; a KYC workspace: all of them), in the\nformat they come back in. It is refused for a check that reads no document, and with `review` on a\nsession without `expected_details`.",
         "summary": "Set a test outcome",
         "tags": [
           "Verification"
@@ -2856,7 +2856,7 @@
             "$ref": "#/components/responses/RateLimitException"
           },
           "422": {
-            "description": "The verification is already final (`INVALID_STATUS`), or a field is invalid (`message` and `errors` by field).",
+            "description": "The verification is already final, it is already in `review` when `review` is set, or the `document` sent with `review` would not send it there (`INVALID_STATUS`), or a field is invalid (`message` and `errors` by field).",
             "content": {
               "application/json": {
                 "schema": {
