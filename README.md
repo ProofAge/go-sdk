@@ -6,7 +6,7 @@ A Go client for the [ProofAge](https://proofage.net) API with **HMAC request sig
 verification**, retries that never duplicate work, and clock-skew and replay handling. It uses the standard
 library only: `go.mod` has no `require` lines.
 
-Implements ProofAge SDK standard v1 (https://github.com/ProofAge/sdk-standard/tree/v1).
+Implements ProofAge SDK standard v2 (https://github.com/ProofAge/sdk-standard/tree/v2).
 
 ```bash
 go get github.com/ProofAge/go-sdk
@@ -346,6 +346,26 @@ req.Header = hook.Header // X-HMAC-Signature, X-Timestamp, X-Auth-Client, X-Proo
 the SDK passes any other string through unchanged. `verification.ReasonInfo()` (also on a `WebhookEvent`) returns
 the reason's outcome and scope, and `false` for no reason or a code this SDK version does not know: a reason you
 cannot look up is a string to handle, not an error.
+
+## Expected details
+
+On an Identity (KYC) workspace, send the name and date of birth you expect and ProofAge compares
+them with the ID document ([guide](https://docs.proofage.net/integration/expected-details)):
+
+```go
+created, err := client.Verifications.Create(ctx, proofage.CreateVerificationParams{
+	ExpectedDetails: &proofage.ExpectedDetailsInput{FirstName: "Ada", LastName: "Lovelace", DateOfBirth: "1998-04-03"},
+})
+
+// later
+v, err := client.Verifications.Get(ctx, created.ID)
+if d := v.ExpectedDetails; d != nil && d.Result != nil {
+	fmt.Println(*d.Result) // match, partial, mismatch or not_compared
+}
+```
+
+By default a mismatch leaves a live verification in `review` with a reason, for your team to
+decide: act on the webhook.
 
 ## Listing everything
 

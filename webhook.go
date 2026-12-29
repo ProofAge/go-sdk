@@ -133,8 +133,8 @@ type WebhookEvent struct {
 	Status           VerificationStatus `json:"status"`
 	ExternalID       *string            `json:"external_id"`
 	ExternalMetadata any                `json:"external_metadata"`
-	// Reason is always present: a reason code only on resubmission_requested and declined,
-	// otherwise nil.
+	// Reason is always present: a reason code only on resubmission_requested, declined and a
+	// review caused by expected details, otherwise nil.
 	Reason    *string `json:"reason"`
 	Timestamp string  `json:"timestamp"`
 	// Document is the object Verifications.Document returns, without media, on every
@@ -144,6 +144,10 @@ type WebhookEvent struct {
 	Document any `json:"document,omitempty"`
 	// Reauth is only on a face re-verification.
 	Reauth any `json:"reauth,omitempty"`
+	// ExpectedDetails is only on a verification created with expected details: an object with
+	// result and fields.<name>.result, expected and document, as ExpectedDetails describes.
+	// A delivery without document data has no expected and document.
+	ExpectedDetails any `json:"expected_details,omitempty"`
 	// ChangedFields is only on data.updated: the names of the document fields the
 	// correction changed (names only, no values).
 	ChangedFields []string `json:"changed_fields,omitempty"`

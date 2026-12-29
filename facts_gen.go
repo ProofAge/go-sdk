@@ -98,6 +98,9 @@ const (
 	ReasonDocumentChecksNotProvided                       Reason = "document.checks.not_provided"
 	ReasonDocumentBirthDateConflict                       Reason = "document.birth_date.conflict"
 	ReasonDocumentExpired                                 Reason = "document.expired"
+	ReasonExpectedDetailsNameMismatch                     Reason = "expected_details.name.mismatch"
+	ReasonExpectedDetailsDateOfBirthMismatch              Reason = "expected_details.date_of_birth.mismatch"
+	ReasonExpectedDetailsNotCompared                      Reason = "expected_details.not_compared"
 	ReasonVerificationAttemptsExhausted                   Reason = "verification.attempts.exhausted"
 	ReasonSelfieFaceNotClear                              Reason = "selfie.face.not_clear"
 	ReasonSelfieFaceOccluded                              Reason = "selfie.face.occluded"
@@ -125,6 +128,7 @@ type ReasonOutcome string
 const (
 	ReasonOutcomeDeclined     ReasonOutcome = "declined"
 	ReasonOutcomeResubmission ReasonOutcome = "resubmission"
+	ReasonOutcomeReview       ReasonOutcome = "review"
 )
 
 // ReasonScope says which part of the verification a reason is about.
@@ -132,13 +136,14 @@ type ReasonScope string
 
 // Reason scopes.
 const (
-	ReasonScopeAml           ReasonScope = "aml"
-	ReasonScopeSelfie        ReasonScope = "selfie"
-	ReasonScopeDocumentFront ReasonScope = "document.front"
-	ReasonScopeDocumentBack  ReasonScope = "document.back"
-	ReasonScopeDocument      ReasonScope = "document"
-	ReasonScopeVerification  ReasonScope = "verification"
-	ReasonScopeReference     ReasonScope = "reference"
+	ReasonScopeAml             ReasonScope = "aml"
+	ReasonScopeSelfie          ReasonScope = "selfie"
+	ReasonScopeDocumentFront   ReasonScope = "document.front"
+	ReasonScopeDocumentBack    ReasonScope = "document.back"
+	ReasonScopeDocument        ReasonScope = "document"
+	ReasonScopeVerification    ReasonScope = "verification"
+	ReasonScopeExpectedDetails ReasonScope = "expected_details"
+	ReasonScopeReference       ReasonScope = "reference"
 )
 
 // ReasonInfo is what the API spec says about a reason code.
@@ -179,6 +184,9 @@ var reasonInfos = map[string]ReasonInfo{
 	"document.checks.not_provided":                         {Code: ReasonDocumentChecksNotProvided, Outcome: ReasonOutcomeDeclined, Scope: ReasonScopeDocument},
 	"document.birth_date.conflict":                         {Code: ReasonDocumentBirthDateConflict, Outcome: ReasonOutcomeResubmission, Scope: ReasonScopeDocument},
 	"document.expired":                                     {Code: ReasonDocumentExpired, Outcome: ReasonOutcomeResubmission, Scope: ReasonScopeDocument},
+	"expected_details.name.mismatch":                       {Code: ReasonExpectedDetailsNameMismatch, Outcome: ReasonOutcomeReview, Scope: ReasonScopeExpectedDetails},
+	"expected_details.date_of_birth.mismatch":              {Code: ReasonExpectedDetailsDateOfBirthMismatch, Outcome: ReasonOutcomeReview, Scope: ReasonScopeExpectedDetails},
+	"expected_details.not_compared":                        {Code: ReasonExpectedDetailsNotCompared, Outcome: ReasonOutcomeReview, Scope: ReasonScopeExpectedDetails},
 	"verification.attempts.exhausted":                      {Code: ReasonVerificationAttemptsExhausted, Outcome: ReasonOutcomeDeclined, Scope: ReasonScopeVerification},
 	"selfie.face.not_clear":                                {Code: ReasonSelfieFaceNotClear, Outcome: ReasonOutcomeResubmission, Scope: ReasonScopeSelfie},
 	"selfie.face.occluded":                                 {Code: ReasonSelfieFaceOccluded, Outcome: ReasonOutcomeResubmission, Scope: ReasonScopeSelfie},

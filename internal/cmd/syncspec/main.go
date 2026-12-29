@@ -42,7 +42,7 @@ import (
 const (
 	defaultSource = "https://docs.proofage.net/openapi.json"
 
-	standardVersion = "1"
+	standardVersion = "2"
 	standardTag     = "v" + standardVersion
 	standardRaw     = "https://raw.githubusercontent.com/ProofAge/sdk-standard"
 	standardRepo    = "https://github.com/ProofAge/sdk-standard.git"

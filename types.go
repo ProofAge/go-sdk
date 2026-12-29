@@ -138,6 +138,21 @@ type CreateVerificationParams struct {
 	// REFERENCE_NOT_APPROVED, 422 REFERENCE_NOT_SUPPORTED, 422 REFERENCE_UNAVAILABLE or 429
 	// REAUTH_RATE_LIMITED.
 	ReferenceVerificationID string `json:"reference_verification_id,omitempty"`
+	// ExpectedDetails is the name and date of birth you expect, compared with the ID
+	// document. Identity (KYC) workspaces only. A refusal returns an *APIError: 401
+	// MISSING_SIGNATURE (the SDK always signs) or 422 with the field under expected_details.
+	// Get, SetTestOutcome and the webhooks carry the comparison.
+	ExpectedDetails *ExpectedDetailsInput `json:"expected_details,omitempty"`
+}
+
+// ExpectedDetailsInput is CreateVerificationParams.ExpectedDetails. Set FirstName and
+// LastName, or FullName; DateOfBirth (YYYY-MM-DD, in the past) alone or with either. At
+// least one field.
+type ExpectedDetailsInput struct {
+	FirstName   string `json:"first_name,omitempty"`
+	LastName    string `json:"last_name,omitempty"`
+	FullName    string `json:"full_name,omitempty"`
+	DateOfBirth string `json:"date_of_birth,omitempty"`
 }
 
 // ListVerificationsParams is the query of GET /v1/verifications. Zero values are left out.
@@ -204,7 +219,9 @@ type SetTestOutcomeParams struct {
 	// history (at most 1000 characters). It is not the decision reason code.
 	Reason string `json:"reason,omitempty"`
 	// Document chooses values the verification's document carries instead of made-up ones.
-	// It is not allowed with OutcomeReview, or in a check that reads no document.
+	// It is not allowed in a check that reads no document, and with OutcomeReview only when
+	// the verification has expected details and the document would send it to review: that
+	// is how to rehearse a mismatch.
 	Document *TestDocument `json:"document,omitempty"`
 }
 
@@ -318,6 +335,38 @@ type Reauth struct {
 	ReferenceVerifiedAt *time.Time `json:"reference_verified_at"`
 }
 
+// ExpectedDetailsResult is how an expected value compares with the document. It is an open
+// string: a value this version does not know passes through.
+type ExpectedDetailsResult string
+
+// Expected details results. ExpectedDetailsPartial is approved: one of two surnames, or an
+// initial.
+const (
+	ExpectedDetailsMatch       ExpectedDetailsResult = "match"
+	ExpectedDetailsPartial     ExpectedDetailsResult = "partial"
+	ExpectedDetailsMismatch    ExpectedDetailsResult = "mismatch"
+	ExpectedDetailsNotCompared ExpectedDetailsResult = "not_compared"
+)
+
+// ExpectedDetails is the comparison of the expected details with the document.
+type ExpectedDetails struct {
+	// Result is the worst of the fields; nil until a document has been compared.
+	Result *ExpectedDetailsResult `json:"result"`
+	// Fields has one entry for each field you sent: first_name, last_name, full_name,
+	// date_of_birth.
+	Fields map[string]ExpectedDetailsField `json:"fields"`
+}
+
+// ExpectedDetailsField is one compared field.
+type ExpectedDetailsField struct {
+	// Result is nil until a document has been compared.
+	Result *ExpectedDetailsResult `json:"result"`
+	// Expected is the value you sent; nil after erasure.
+	Expected *string `json:"expected"`
+	// Document is what the document says; nil until compared, and after erasure.
+	Document *string `json:"document"`
+}
+
 // Verification is the answer of GET /v1/verifications/{id}.
 type Verification struct {
 	ID         string  `json:"id"`
@@ -327,7 +376,8 @@ type Verification struct {
 	ExternalMetadata any                `json:"external_metadata"`
 	RedirectURL      *string            `json:"redirect_url"`
 	Status           VerificationStatus `json:"status"`
-	// Reason is a reason code, only on resubmission_requested and declined; nil otherwise,
+	// Reason is a reason code, only on resubmission_requested, declined and a review caused
+	// by expected details; nil otherwise,
 	// a resubmission_requested without a reason included. ReasonInfo looks it up.
 	Reason            *string        `json:"reason"`
 	DuplicateCheck    DuplicateCheck `json:"duplicate_check"`
@@ -337,6 +387,9 @@ type Verification struct {
 	UpdatedAt         time.Time      `json:"updated_at"`
 	// Reauth is only on a face re-verification (created with ReferenceVerificationID).
 	Reauth *Reauth `json:"reauth,omitempty"`
+	// ExpectedDetails is only on a verification created with expected details. Get and
+	// SetTestOutcome carry it; Create, List, All and ErasePersonalData leave it nil.
+	ExpectedDetails *ExpectedDetails `json:"expected_details,omitempty"`
 }
 
 // ReasonInfo returns what the API spec says about Reason (its outcome and scope). It

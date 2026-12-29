@@ -1,6 +1,6 @@
 package proofage
 
-// The conformance runners of ProofAge SDK standard v1. The fixtures, schemas and shared
+// The conformance runners of ProofAge SDK standard v2. The fixtures, schemas and shared
 // paragraphs are vendored under testdata/sdk-standard by internal/cmd/syncspec; this file
 // runs every case of every fixture, one handler per kind, and fails on a kind it does not
 // know.
@@ -365,9 +365,9 @@ func TestStandardManifestAndFixturesMatchTheirSchemas(t *testing.T) {
 	}
 }
 
-func TestStandardIsVersion1(t *testing.T) {
-	if v := loadManifest(t).Standard; v != "1" {
-		t.Fatalf("the vendored manifest declares standard %q; these runners implement standard 1", v)
+func TestStandardIsVersion2(t *testing.T) {
+	if v := loadManifest(t).Standard; v != "2" {
+		t.Fatalf("the vendored manifest declares standard %q; these runners implement standard 2", v)
 	}
 	for name := range loadManifest(t).Files {
 		if strings.HasPrefix(name, "fixtures/") {
@@ -571,11 +571,11 @@ func TestSchemaValidatorRejectsWhatItShould(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, doc := range map[string]string{
-		"extra key":     `{"standard":"1","files":{},"x":1}`,
-		"missing files": `{"standard":"1"}`,
+		"extra key":     `{"standard":"2","files":{},"x":1}`,
+		"missing files": `{"standard":"2"}`,
 		"bad version":   `{"standard":"v1","files":{}}`,
-		"short sha256":  `{"standard":"1","files":{"a":{"sha256":"abc"}}}`,
-		"empty kind":    `{"standard":"1","files":{"a":{"sha256":"` + strings.Repeat("a", 64) + `","kinds":[""]}}}`,
+		"short sha256":  `{"standard":"2","files":{"a":{"sha256":"abc"}}}`,
+		"empty kind":    `{"standard":"2","files":{"a":{"sha256":"` + strings.Repeat("a", 64) + `","kinds":[""]}}}`,
 		"not an object": `[]`,
 	} {
 		if errs := validateSchema(decodeJSONNumbers(t, []byte(doc)), schema, schema); len(errs) == 0 {

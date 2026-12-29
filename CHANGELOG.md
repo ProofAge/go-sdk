@@ -4,6 +4,24 @@ All notable changes to the ProofAge Go SDK are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/) (the SDK stays on `v0` until its surface is settled).
 
+## [Unreleased]
+
+Implements ProofAge SDK standard v2.
+
+### Added
+
+- `CreateVerificationParams.ExpectedDetails`, the name and date of birth you expect (Identity (KYC)
+  workspaces), and `Verification.ExpectedDetails` / `WebhookEvent.ExpectedDetails`, how they compare
+  with the document.
+- The reason codes `expected_details.name.mismatch`, `expected_details.date_of_birth.mismatch` and
+  `expected_details.not_compared`, `ReasonOutcomeReview` and `ReasonScopeExpectedDetails`.
+
+### Changed
+
+- `ReasonInfo.Outcome` can be `review`. Code that treats every outcome other than declined as a
+  request to try again must handle it.
+- A live verification created with expected details can stay in `review`, with a `reason`.
+
 ## [0.3.0] - 2026-12-14
 
 ### Added

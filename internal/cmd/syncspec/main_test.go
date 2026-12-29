@@ -109,7 +109,7 @@ func TestSyncStandardCopiesTheListedFilesByteForByte(t *testing.T) {
 		"schemas/a.schema.json": "{}\n",
 		"shared/errors.md":      "text\n",
 	}
-	writeStandard(t, src, "1", files)
+	writeStandard(t, src, "2", files)
 	written, err := syncStandard(src, dest)
 	if err != nil {
 		t.Fatal(err)
@@ -129,7 +129,7 @@ func TestSyncStandardCopiesTheListedFilesByteForByte(t *testing.T) {
 
 func TestSyncStandardDownloadsFromAURLBase(t *testing.T) {
 	src := t.TempDir()
-	writeStandard(t, src, "1", map[string]string{"fixtures/a.json": "{}\n"})
+	writeStandard(t, src, "2", map[string]string{"fixtures/a.json": "{}\n"})
 	srv := httptest.NewServer(http.FileServer(http.Dir(src)))
 	defer srv.Close()
 	dest := t.TempDir()
@@ -143,7 +143,7 @@ func TestSyncStandardDownloadsFromAURLBase(t *testing.T) {
 
 func TestSyncStandardRefusesAFileWhoseHashDiffersAndWritesNothing(t *testing.T) {
 	src, dest := t.TempDir(), t.TempDir()
-	writeStandard(t, src, "1", map[string]string{"fixtures/a.json": "{}\n", "shared/b.md": "b\n"})
+	writeStandard(t, src, "2", map[string]string{"fixtures/a.json": "{}\n", "shared/b.md": "b\n"})
 	if err := os.WriteFile(filepath.Join(src, "shared", "b.md"), []byte("tampered\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -160,7 +160,7 @@ func TestSyncStandardRefusesAPathOutsideFixturesAndShared(t *testing.T) {
 	for _, rel := range []string{"../x.json", "/etc/x", "fixtures/sub/x.json", "other/x.json", "fixtures/..", "fixtures/x y.json"} {
 		src, dest := t.TempDir(), t.TempDir()
 		sum := sha256.Sum256([]byte("x"))
-		writeManifest(t, src, "1", map[string]any{rel: map[string]any{"sha256": hex.EncodeToString(sum[:])}})
+		writeManifest(t, src, "2", map[string]any{rel: map[string]any{"sha256": hex.EncodeToString(sum[:])}})
 		if _, err := syncStandard(src, dest); err == nil {
 			t.Errorf("%q accepted", rel)
 		}
@@ -173,7 +173,7 @@ func TestSyncStandardRefusesAPathOutsideFixturesAndShared(t *testing.T) {
 
 func TestSyncStandardRefusesAnotherStandardVersion(t *testing.T) {
 	src, dest := t.TempDir(), t.TempDir()
-	writeStandard(t, src, "2", map[string]string{"fixtures/a.json": "{}\n"})
+	writeStandard(t, src, "3", map[string]string{"fixtures/a.json": "{}\n"})
 	if _, err := syncStandard(src, dest); err == nil || !strings.Contains(err.Error(), "standard") {
 		t.Fatalf("%v", err)
 	}
@@ -185,11 +185,11 @@ func TestSyncStandardRefusesAnotherStandardVersion(t *testing.T) {
 
 func TestSyncStandardRemovesAVendoredFileTheManifestDropped(t *testing.T) {
 	src, dest := t.TempDir(), t.TempDir()
-	writeStandard(t, src, "1", map[string]string{"fixtures/a.json": "{}\n", "fixtures/old.json": "{}\n"})
+	writeStandard(t, src, "2", map[string]string{"fixtures/a.json": "{}\n", "fixtures/old.json": "{}\n"})
 	if _, err := syncStandard(src, dest); err != nil {
 		t.Fatal(err)
 	}
-	writeStandard(t, src, "1", map[string]string{"fixtures/a.json": "{}\n"})
+	writeStandard(t, src, "2", map[string]string{"fixtures/a.json": "{}\n"})
 	if _, err := syncStandard(src, dest); err != nil {
 		t.Fatal(err)
 	}
@@ -212,11 +212,11 @@ func TestCheckIsEmptyWhenNothingDiffers(t *testing.T) {
 	stdSrc, stdDest := filepath.Join(dir, "src"), filepath.Join(dir, "dest")
 	_ = os.MkdirAll(stdSrc, 0o755)
 	_ = os.MkdirAll(stdDest, 0o755)
-	writeStandard(t, stdSrc, "1", map[string]string{"fixtures/a.json": "{}\n"})
+	writeStandard(t, stdSrc, "2", map[string]string{"fixtures/a.json": "{}\n"})
 	if _, err := syncStandard(stdSrc, stdDest); err != nil {
 		t.Fatal(err)
 	}
-	diffs, err := check(specSrc, specPath, stdSrc, stdDest, "v1")
+	diffs, err := check(specSrc, specPath, stdSrc, stdDest, "v2")
 	if err != nil || len(diffs) != 0 {
 		t.Fatalf("%v %v", diffs, err)
 	}
@@ -236,14 +236,14 @@ func TestCheckReportsAChangedSpecAndAChangedManifest(t *testing.T) {
 	stdSrc, stdDest := filepath.Join(dir, "src"), filepath.Join(dir, "dest")
 	_ = os.MkdirAll(stdSrc, 0o755)
 	_ = os.MkdirAll(stdDest, 0o755)
-	writeStandard(t, stdSrc, "1", map[string]string{"fixtures/a.json": "{}\n"})
+	writeStandard(t, stdSrc, "2", map[string]string{"fixtures/a.json": "{}\n"})
 	if _, err := syncStandard(stdSrc, stdDest); err != nil {
 		t.Fatal(err)
 	}
 	// The live spec gains a path and the live manifest a file.
 	_ = os.WriteFile(specSrc, []byte(`{"openapi":"3.1.0","paths":{"/workspace":{"get":{}},"/new":{"get":{}}}}`), 0o644)
-	writeStandard(t, stdSrc, "1", map[string]string{"fixtures/a.json": "{}\n", "fixtures/b.json": "{}\n"})
-	diffs, err := check(specSrc, specPath, stdSrc, stdDest, "v1")
+	writeStandard(t, stdSrc, "2", map[string]string{"fixtures/a.json": "{}\n", "fixtures/b.json": "{}\n"})
+	diffs, err := check(specSrc, specPath, stdSrc, stdDest, "v2")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -262,10 +262,10 @@ func TestCheckReportsANewerStandardTag(t *testing.T) {
 	stdSrc, stdDest := filepath.Join(dir, "src"), filepath.Join(dir, "dest")
 	_ = os.MkdirAll(stdSrc, 0o755)
 	_ = os.MkdirAll(stdDest, 0o755)
-	writeStandard(t, stdSrc, "1", map[string]string{"fixtures/a.json": "{}\n"})
+	writeStandard(t, stdSrc, "2", map[string]string{"fixtures/a.json": "{}\n"})
 	_, _ = syncStandard(stdSrc, stdDest)
-	diffs, err := check(specSrc, specPath, stdSrc, stdDest, "v2")
-	if err != nil || len(diffs) != 1 || !strings.Contains(diffs[0], "v2") {
+	diffs, err := check(specSrc, specPath, stdSrc, stdDest, "v3")
+	if err != nil || len(diffs) != 1 || !strings.Contains(diffs[0], "v3") {
 		t.Fatalf("%q %v", diffs, err)
 	}
 }
