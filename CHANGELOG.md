@@ -4,6 +4,18 @@ All notable changes to the ProofAge Go SDK are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/) (the SDK stays on `v0` until its surface is settled).
 
+## [0.5.0] - 2026-12-30
+
+### Added
+
+- `PrivacyMode`, `PrivateDiscardMedia` and `PrivateSkipDeviceSignals` on `WorkspaceInfo` and
+  `Verification`: the workspace's privacy settings, and the ones a verification was created with. The two
+  options are nil in Protected mode.
+- `Verification.PrivateDataDeletedAt`: when Private mode finished deleting the photos, video and document
+  data. It is nil until then, and always nil in Protected mode and when `PrivateDiscardMedia` is false.
+
+Earlier versions dropped all four fields from the answer.
+
 ## [0.4.0] - 2026-12-29
 
 Implements ProofAge SDK standard v2.
