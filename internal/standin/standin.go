@@ -356,8 +356,9 @@ func verification(status string, extra map[string]any) map[string]any {
 	v := map[string]any{
 		"id": VerificationID, "external_id": "order-42", "external_metadata": map[string]any{"plan": "pro"},
 		"redirect_url": nil, "status": status, "reason": nil,
-		"duplicate_check":     map[string]any{"checked": true, "duplicate_count": 0, "duplicates": []any{}},
-		"erasure":             nil,
+		"duplicate_check": map[string]any{"checked": true, "duplicate_count": 0, "duplicates": []any{}},
+		"erasure":         nil,
+		"privacy_mode":    "protected", "private_discard_media": nil, "private_skip_device_signals": nil, "private_data_deleted_at": nil,
 		"consent_accepted_at": "2026-12-06T10:00:00+00:00",
 		"created_at":          "2026-12-06T09:59:00+00:00", "updated_at": "2026-12-06T10:00:00+00:00",
 	}
@@ -384,7 +385,8 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request, path, query strin
 	case r.Method == "GET" && path == "/v1/workspace":
 		return reply(w, 200, map[string]any{"id": "ws_1", "name": "Stand-in", "flow_type": "age", "mode": "test", "age_mode": "threshold",
 			"age_threshold": 18, "verification_type": "age", "redirect_url": nil, "webhook_url": "https://example.com/hook",
-			"webhook_include_document_data": false, "allow_expired_documents": false, "allow_duplicate_accounts": true})
+			"webhook_include_document_data": false, "allow_expired_documents": false, "allow_duplicate_accounts": true,
+			"privacy_mode": "protected", "private_discard_media": nil, "private_skip_device_signals": nil})
 	case r.Method == "GET" && path == "/v1/consent":
 		return reply(w, 200, map[string]any{"id": 3, "version": 3, "text_sha256": strings.Repeat("ab", 32), "url": "https://proofage.net/consent/3"})
 	case r.Method == "POST" && path == "/v1/verifications":

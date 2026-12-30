@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func parseMultipart(t *testing.T, r seenRequest) (fields map[string]string, filename, partType string, file []byte, boundary string) {
@@ -420,5 +421,44 @@ func TestAllStopsWithAnErrorOnARepeatedCursor(t *testing.T) {
 	}
 	if n != 1 {
 		t.Errorf("a next_cursor equal to the starting cursor must stop the walk with one error, got %d", n)
+	}
+}
+
+func TestPrivacyFields(t *testing.T) {
+	workspace := func(privacy string) *WorkspaceInfo {
+		c, _, _ := testClient(t, respond(200, `{"id":"ws_1","name":"W","flow_type":"age","mode":"live",`+privacy+`}`))
+		w, err := c.Workspace.Get(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return w
+	}
+	verification := func(privacy string) *Verification {
+		c, _, _ := testClient(t, respond(200, strings.TrimSuffix(verificationJSON, "}")+","+privacy+"}"))
+		v, err := c.Verifications.Get(context.Background(), vid)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+
+	private := `"privacy_mode":"private","private_discard_media":true,"private_skip_device_signals":false`
+	w := workspace(private)
+	if w.PrivacyMode != "private" || !*w.PrivateDiscardMedia || *w.PrivateSkipDeviceSignals {
+		t.Fatalf("%+v", w)
+	}
+	v := verification(private + `,"private_data_deleted_at":"2026-12-30T14:03:20+00:00"`)
+	if v.PrivacyMode != "private" || !*v.PrivateDiscardMedia || *v.PrivateSkipDeviceSignals ||
+		!v.PrivateDataDeletedAt.Equal(time.Date(2026, 12, 30, 14, 3, 20, 0, time.UTC)) {
+		t.Fatalf("%+v", v)
+	}
+
+	protected := `"privacy_mode":"protected","private_discard_media":null,"private_skip_device_signals":null`
+	if w = workspace(protected); w.PrivacyMode != "protected" || w.PrivateDiscardMedia != nil || w.PrivateSkipDeviceSignals != nil {
+		t.Fatalf("%+v", w)
+	}
+	v = verification(protected + `,"private_data_deleted_at":null`)
+	if v.PrivacyMode != "protected" || v.PrivateDiscardMedia != nil || v.PrivateSkipDeviceSignals != nil || v.PrivateDataDeletedAt != nil {
+		t.Fatalf("%+v", v)
 	}
 }

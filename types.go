@@ -287,6 +287,15 @@ type WorkspaceInfo struct {
 	WebhookIncludeDocumentData bool `json:"webhook_include_document_data"`
 	AllowExpiredDocuments      bool `json:"allow_expired_documents"`
 	AllowDuplicateAccounts     bool `json:"allow_duplicate_accounts"`
+	// PrivacyMode is "private" or "protected": how new verifications handle personal data. It
+	// is changed in the console or through the MCP server, not through the API.
+	PrivacyMode string `json:"privacy_mode"`
+	// PrivateDiscardMedia says whether Private mode deletes photos, video and document data
+	// right after the decision; nil in Protected mode.
+	PrivateDiscardMedia *bool `json:"private_discard_media"`
+	// PrivateSkipDeviceSignals is true when no device fingerprint, IP address or device data is
+	// collected; nil in Protected mode.
+	PrivateSkipDeviceSignals *bool `json:"private_skip_device_signals"`
 }
 
 // ConsentInfo is the answer of GET /v1/consent.
@@ -379,12 +388,25 @@ type Verification struct {
 	// Reason is a reason code, only on resubmission_requested, declined and a review caused
 	// by expected details; nil otherwise,
 	// a resubmission_requested without a reason included. ReasonInfo looks it up.
-	Reason            *string        `json:"reason"`
-	DuplicateCheck    DuplicateCheck `json:"duplicate_check"`
-	Erasure           *Erasure       `json:"erasure"`
-	ConsentAcceptedAt *time.Time     `json:"consent_accepted_at"`
-	CreatedAt         time.Time      `json:"created_at"`
-	UpdatedAt         time.Time      `json:"updated_at"`
+	Reason         *string        `json:"reason"`
+	DuplicateCheck DuplicateCheck `json:"duplicate_check"`
+	Erasure        *Erasure       `json:"erasure"`
+	// PrivacyMode is the workspace's privacy mode when the verification was created: "private"
+	// or "protected".
+	PrivacyMode string `json:"privacy_mode"`
+	// PrivateDiscardMedia says whether Private mode deletes the photos, video and document data
+	// right after the decision; nil in Protected mode.
+	PrivateDiscardMedia *bool `json:"private_discard_media"`
+	// PrivateSkipDeviceSignals is true when no device fingerprint, IP address or device data is
+	// collected; nil in Protected mode.
+	PrivateSkipDeviceSignals *bool `json:"private_skip_device_signals"`
+	// PrivateDataDeletedAt is when Private mode finished deleting the photos, video and document
+	// data, normally within a minute of the final status. It is nil until then, and always nil in
+	// Protected mode and when PrivateDiscardMedia is false.
+	PrivateDataDeletedAt *time.Time `json:"private_data_deleted_at"`
+	ConsentAcceptedAt    *time.Time `json:"consent_accepted_at"`
+	CreatedAt            time.Time  `json:"created_at"`
+	UpdatedAt            time.Time  `json:"updated_at"`
 	// Reauth is only on a face re-verification (created with ReferenceVerificationID).
 	Reauth *Reauth `json:"reauth,omitempty"`
 	// ExpectedDetails is only on a verification created with expected details. Get and
