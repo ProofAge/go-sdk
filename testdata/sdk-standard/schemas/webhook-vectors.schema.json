@@ -48,7 +48,6 @@
           "additionalProperties": false,
           "properties": {
             "valid": {"type": "boolean"},
-            "via": {"enum": ["raw", "canonical"]},
             "code": {"type": "string", "pattern": "^[A-Z_]+$"},
             "event": {"$ref": "#/$defs/event"},
             "unknown": {"type": "array", "items": {"enum": ["event", "status", "reason"]}}

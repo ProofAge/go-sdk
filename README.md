@@ -6,7 +6,7 @@ A Go client for the [ProofAge](https://proofage.net) API with **HMAC request sig
 verification**, retries that never duplicate work, and clock-skew and replay handling. It uses the standard
 library only: `go.mod` has no `require` lines.
 
-Implements ProofAge SDK standard v2 (https://github.com/ProofAge/sdk-standard/tree/v2).
+Implements ProofAge SDK standard v3 (https://github.com/ProofAge/sdk-standard/tree/v3).
 
 ```bash
 go get github.com/ProofAge/go-sdk

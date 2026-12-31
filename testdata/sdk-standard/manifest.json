@@ -1,5 +1,5 @@
 {
-  "standard": "2",
+  "standard": "3",
   "files": {
     "fixtures/errors.json": {
       "sha256": "341812e5c574487da3fd4ac2439ef9eaafc54a1f77604822717e31a38a31a61d",
@@ -36,7 +36,7 @@
       ]
     },
     "fixtures/webhook-vectors.json": {
-      "sha256": "31ef582caf9eef77afa8c4bc3ef7ecdf663e7eac4cb489b66431ba21afa3f6d6",
+      "sha256": "1b3ec4b5e7d27e65512ed81bd2fdbc8f060d669ec9f34a14d30fb62531f29ed1",
       "kinds": [
         "webhook.sign",
         "webhook.verify"
@@ -61,7 +61,7 @@
       "sha256": "54e1e645a748b55e8d789150bf13f1455fc2cd17b6d8d27f6f294af02698d98a"
     },
     "schemas/webhook-vectors.schema.json": {
-      "sha256": "dff70a8a63c4ad7d33f07ba5d4716c45bf40891829e3bd7e35996f2435302f93"
+      "sha256": "080fe8712735cb067e6ee21905c8f9dbbd41935a098e605cea4dcb5e8a3a4e15"
     },
     "shared/errors.md": {
       "sha256": "ace20f6980119d78eeffb08f3c014570e9701a7bd4573032146d7bbde70b6e00"

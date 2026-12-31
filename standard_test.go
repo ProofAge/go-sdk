@@ -1,6 +1,6 @@
 package proofage
 
-// The conformance runners of ProofAge SDK standard v2. The fixtures, schemas and shared
+// The conformance runners of ProofAge SDK standard v3. The fixtures, schemas and shared
 // paragraphs are vendored under testdata/sdk-standard by internal/cmd/syncspec; this file
 // runs every case of every fixture, one handler per kind, and fails on a kind it does not
 // know.
@@ -304,12 +304,11 @@ func runHMACWebhook(t testing.TB, file, c map[string]any) {
 	if !ok {
 		return
 	}
-	canonical, ok := signature.CanonicalizeJSON([]byte(payload))
-	if !ok || canonical == payload {
-		t.Fatalf("canonical form = %q, %v; want a form that differs from the raw payload", canonical, ok)
-	}
-	if got := signature.SignWebhook([]byte(canonical), secret, ts); got != want {
-		t.Fatalf("the canonical re-encoding signs to %s, want %s", got, want)
+	err := signature.VerifyWebhook([]byte(payload), want, strconv.FormatInt(ts, 10), "pk", signature.WebhookOptions{
+		APIKey: "pk", SecretKey: secret, Now: func() time.Time { return time.Unix(ts, 0) },
+	})
+	if err == nil {
+		t.Fatal("a signature over a re-encoding of the payload was accepted")
 	}
 }
 
@@ -366,7 +365,7 @@ func TestStandardManifestAndFixturesMatchTheirSchemas(t *testing.T) {
 }
 
 func TestStandardIsVersion2(t *testing.T) {
-	if v := loadManifest(t).Standard; v != "2" {
+	if v := loadManifest(t).Standard; v != "3" {
 		t.Fatalf("the vendored manifest declares standard %q; these runners implement standard 2", v)
 	}
 	for name := range loadManifest(t).Files {
@@ -571,11 +570,11 @@ func TestSchemaValidatorRejectsWhatItShould(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, doc := range map[string]string{
-		"extra key":     `{"standard":"2","files":{},"x":1}`,
-		"missing files": `{"standard":"2"}`,
+		"extra key":     `{"standard":"3","files":{},"x":1}`,
+		"missing files": `{"standard":"3"}`,
 		"bad version":   `{"standard":"v1","files":{}}`,
-		"short sha256":  `{"standard":"2","files":{"a":{"sha256":"abc"}}}`,
-		"empty kind":    `{"standard":"2","files":{"a":{"sha256":"` + strings.Repeat("a", 64) + `","kinds":[""]}}}`,
+		"short sha256":  `{"standard":"3","files":{"a":{"sha256":"abc"}}}`,
+		"empty kind":    `{"standard":"3","files":{"a":{"sha256":"` + strings.Repeat("a", 64) + `","kinds":[""]}}}`,
 		"not an object": `[]`,
 	} {
 		if errs := validateSchema(decodeJSONNumbers(t, []byte(doc)), schema, schema); len(errs) == 0 {

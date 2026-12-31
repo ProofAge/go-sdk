@@ -97,9 +97,8 @@ func SignWebhook(rawBody []byte, secret string, timestamp int64) string {
 //
 // The checks run in a fixed order: signature, timestamp and auth client present;
 // keys configured; auth client equals the API key; timestamp is 1 to 12 digits and
-// within the tolerance; then the signature over "{timestamp}.{body}", first for the
-// raw body and then for its canonical JSON re-encoding (a body a proxy or framework
-// re-encoded still verifies).
+// within the tolerance; then the signature over "{timestamp}.{body}". It covers the raw
+// body only: a body that a proxy or framework re-encoded is refused.
 func VerifyWebhook(rawBody []byte, sig, timestamp, authClient string, opts WebhookOptions) error {
 	if sig == "" {
 		return webhookErr(CodeMissingSignature, "X-HMAC-Signature header is required", 401)
@@ -140,14 +139,10 @@ func VerifyWebhook(rawBody []byte, sig, timestamp, authClient string, opts Webho
 		return webhookErr(CodeTimestampTooOld, "timestamp is outside the allowed tolerance", 401)
 	}
 
-	if signatureMatches(sig, opts.SecretKey, timestamp, rawBody) {
-		return nil
+	if !signatureMatches(sig, opts.SecretKey, timestamp, rawBody) {
+		return webhookErr(CodeInvalidSignature, "HMAC signature is invalid", 401)
 	}
-	if canonical, ok := CanonicalizeJSON(rawBody); ok && canonical != string(rawBody) &&
-		signatureMatches(sig, opts.SecretKey, timestamp, []byte(canonical)) {
-		return nil
-	}
-	return webhookErr(CodeInvalidSignature, "HMAC signature is invalid", 401)
+	return nil
 }
 
 // parseTimestamp accepts 1 to 12 ASCII digits, as the server's own check does; the

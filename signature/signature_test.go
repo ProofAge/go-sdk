@@ -62,65 +62,6 @@ func TestCanonicalMultipartScalarsAndSlices(t *testing.T) {
 	}
 }
 
-func TestCanonicalizeJSONRules(t *testing.T) {
-	cases := []struct{ name, in, want string }{
-		{"whitespace removed", " { \"a\" : [ 1 , 2 ] ,\n\"b\":null } ", `{"a":[1,2],"b":null}`},
-		{"key order and duplicates kept", `{"b":1,"a":2,"b":3}`, `{"b":1,"a":2,"b":3}`},
-		{"slash unescaped", `{"u":"https:\/\/x\/y"}`, `{"u":"https://x/y"}`},
-		{"unicode escape decoded", `"Jürgen"`, "\"Jürgen\""},
-		{"html characters stay raw", `"<a>&"`, `"<a>&"`},
-		{"line separators stay raw", `"  "`, "\"  \""},
-		{"control character escaped lower case", `"\u001F\u0000"`, `"\u001f\u0000"`},
-		{"short escapes", `"\b\f\n\r\t\"\\"`, `"\b\f\n\r\t\"\\"`},
-		{"surrogate pair combined", `"😀"`, "\"\U0001F600\""},
-		{"lone high surrogate stays escaped", `"\uD83D x"`, `"\ud83d x"`},
-		{"lone low surrogate stays escaped", `"\uDE00"`, `"\ude00"`},
-		{"numbers copied as written", `[1.0,-0,1E+2,0.5e-3]`, `[1.0,-0,1E+2,0.5e-3]`},
-		{"literals", `[true,false,null]`, `[true,false,null]`},
-		{"empty containers", `{"a":{},"b":[]}`, `{"a":{},"b":[]}`},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			got, ok := signature.CanonicalizeJSON([]byte(c.in))
-			if !ok || got != c.want {
-				t.Fatalf("got %q ok=%v, want %q", got, ok, c.want)
-			}
-		})
-	}
-}
-
-func TestCanonicalizeJSONNestedStructure(t *testing.T) {
-	in := ` {"a" : [ {"b":[1, [2,{}], []]} , "x" ], "c":{"d":{"e":[ ]}} , "f":null} `
-	want := `{"a":[{"b":[1,[2,{}],[]]},"x"],"c":{"d":{"e":[]}},"f":null}`
-	if got, ok := signature.CanonicalizeJSON([]byte(in)); !ok || got != want {
-		t.Fatalf("got %q ok=%v", got, ok)
-	}
-}
-
-func TestCanonicalizeJSONRejectsInvalid(t *testing.T) {
-	for _, in := range []string{
-		"", " ", "{", "[1,]", `{"a":1,}`, `{"a"}`, `{a:1}`, "01", "1.", "-", "+1", ".5", "1e", "tru", "nul",
-		`"abc`, "\"a\nb\"", `"\x"`, `"\u12"`, `"\u12G4"`, "{} {}", "[1] x", `{"a":[1}`, `[{"a":1]`, `{"a":1]`, `[1}`, `{"a" 1}`, `{"a":}`, `[,1]`, `{,}`, "\xff", "\"\xc3\"", `'a'`,
-	} {
-		if got, ok := signature.CanonicalizeJSON([]byte(in)); ok {
-			t.Errorf("%q accepted as %q", in, got)
-		}
-	}
-	for _, depth := range []int{65, 1000, 20000} {
-		deep := strings.Repeat("[", depth) + strings.Repeat("]", depth)
-		if _, ok := signature.CanonicalizeJSON([]byte(deep)); ok {
-			t.Errorf("a document nested %d deep was accepted", depth)
-		}
-		deepObj := strings.Repeat(`{"a":`, depth) + "1" + strings.Repeat("}", depth)
-		if _, ok := signature.CanonicalizeJSON([]byte(deepObj)); ok {
-			t.Errorf("an object nested %d deep was accepted", depth)
-		}
-	}
-	if _, ok := signature.CanonicalizeJSON([]byte(strings.Repeat("[", 64) + strings.Repeat("]", 64))); !ok {
-		t.Error("64 levels must be accepted")
-	}
-}
-
 const (
 	testKey    = "pk_test"
 	testSecret = "sk_test_secret_key"
@@ -207,16 +148,26 @@ func TestVerifyWebhookUsesTimestampHeaderAsReceived(t *testing.T) {
 	}
 }
 
-func TestVerifyWebhookCanonicalFallback(t *testing.T) {
-	sent := `{"u":"https://x/y","n":"J` + "ü" + `"}`
-	received := `{"u":"https:\/\/x\/y","n":"Jü"}`
+func TestVerifyWebhookRefusesAReencodedBody(t *testing.T) {
+	sent := `{"u":"https://x/y","status":"pending"}`
 	sig, ts := signed(sent, testNow.Unix())
-	if err := signature.VerifyWebhook([]byte(received), sig, ts, testKey, opts()); err != nil {
+	if err := signature.VerifyWebhook([]byte(sent), sig, ts, testKey, opts()); err != nil {
 		t.Fatal(err)
 	}
-	wantCode(t, signature.VerifyWebhook([]byte(received+" "), "00"+sig[2:], ts, testKey, opts()), "INVALID_SIGNATURE", 401)
+	for name, received := range map[string]string{
+		"whitespace":     `{"u": "https://x/y", "status": "pending"}`,
+		"escaped slash":  `{"u":"https:\/\/x\/y","status":"pending"}`,
+		"duplicated key": `{"u":"https://x/y","status":"approved","status":"pending"}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			wantCode(t, signature.VerifyWebhook([]byte(received), sig, ts, testKey, opts()), "INVALID_SIGNATURE", 401)
+		})
+	}
+}
+
+func TestVerifyWebhookEmptyBody(t *testing.T) {
 	// An empty body is signed as the empty string.
-	sig, ts = signed("", testNow.Unix())
+	sig, ts := signed("", testNow.Unix())
 	if err := signature.VerifyWebhook(nil, sig, ts, testKey, opts()); err != nil {
 		t.Fatal(err)
 	}

@@ -169,14 +169,15 @@ func TestWebhookLenientTyping(t *testing.T) {
 	}
 }
 
-func TestWebhookFallbackAcceptsReencodedBody(t *testing.T) {
+func TestWebhookRefusesReencodedBody(t *testing.T) {
 	sent := `{"verification_id":"v","status":"declined","reason":"x","fingerprint_signals":{"ip_timezone":"Europe/Berlin"},"external_metadata":{"name":"J` + "ü" + `rgen"}}`
 	received := `{"verification_id":"v","status":"declined","reason":"x","fingerprint_signals":{"ip_timezone":"Europe\/Berlin"},"external_metadata":{"name":"Jürgen"}}`
 	h := webhookHeaders(sent, webhookNow.Unix())
-	ev, err := VerifyWebhook([]byte(received), h, webhookOpts())
-	if err != nil || ev.Status != StatusDeclined {
+	if ev, err := VerifyWebhook([]byte(sent), h, webhookOpts()); err != nil || ev.Status != StatusDeclined {
 		t.Fatalf("%v", err)
 	}
+	_, err := VerifyWebhook([]byte(received), h, webhookOpts())
+	wantWebhookError(t, err, "INVALID_SIGNATURE", 401)
 }
 
 func TestVerifyWebhookRequestAndMaxBody(t *testing.T) {

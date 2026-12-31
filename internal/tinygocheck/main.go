@@ -1,6 +1,6 @@
 // Command tinygocheck exercises the signature package so that `tinygo build` has a main
-// package to compile: signing, query normalisation and webhook verification with the
-// canonical-JSON fallback. CI builds it with TinyGo for wasip1; it also runs under Go.
+// package to compile: signing, query normalisation and webhook verification.
+// CI builds it with TinyGo for wasip1; it also runs under Go.
 package main
 
 import (
@@ -12,8 +12,8 @@ import (
 
 func main() {
 	now := time.Unix(1_800_000_000, 0)
-	body := []byte(`{"u":"https:\/\/x","n":"Jürgen"}`)
-	sig := signature.SignWebhook([]byte(`{"u":"https://x","n":"J`+"ü"+`rgen"}`), "sk_tinygo_check_key", now.Unix())
+	body := []byte(`{"u":"https://x","n":"Jürgen"}`)
+	sig := signature.SignWebhook(body, "sk_tinygo_check_key", now.Unix())
 	err := signature.VerifyWebhook(body, sig, "1800000000", "pk", signature.WebhookOptions{
 		APIKey: "pk", SecretKey: "sk_tinygo_check_key", Now: func() time.Time { return now },
 	})
@@ -26,9 +26,6 @@ func main() {
 	}
 	for i := 0; i < 20000; i++ {
 		deep = append(deep, ']')
-	}
-	if _, ok := signature.CanonicalizeJSON(deep); ok {
-		os.Exit(2)
 	}
 	if signature.VerifyWebhook(deep, sig, "1800000000", "pk", signature.WebhookOptions{
 		APIKey: "pk", SecretKey: "sk_tinygo_check_key", Now: func() time.Time { return now },

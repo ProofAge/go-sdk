@@ -4,6 +4,22 @@ All notable changes to the ProofAge Go SDK are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/) (the SDK stays on `v0` until its surface is settled).
 
+## [Unreleased]
+
+Implements ProofAge SDK standard v3.
+
+### Security
+
+- A webhook whose body was re-serialised on the way (by a proxy, or by a framework that hands you
+  parsed JSON) is now `INVALID_SIGNATURE`. Before, a signature over the body's compact JSON
+  re-encoding was accepted too, so a body with other whitespace or other string escapes verified
+  although ProofAge never signed those bytes. The status could not be changed this way. Pass the raw
+  request body. ProofAge signs the exact bytes it sends.
+
+### Removed
+
+- `signature.CanonicalizeJSON`, which only that check used.
+
 ## [0.5.0] - 2026-12-30
 
 ### Added

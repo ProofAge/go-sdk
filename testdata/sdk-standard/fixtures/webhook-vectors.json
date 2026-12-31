@@ -17,7 +17,6 @@
       "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"approved\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":null,\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
       "expect": {
         "valid": true,
-        "via": "raw",
         "event": {
           "verification_id": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
           "event": "status.updated",
@@ -40,7 +39,6 @@
       "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"declined\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":\"document.face.mismatch\",\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
       "expect": {
         "valid": true,
-        "via": "raw",
         "event": {
           "verification_id": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
           "event": "status.updated",
@@ -63,7 +61,6 @@
       "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"resubmission_requested\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":\"selfie.face.not_clear\",\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
       "expect": {
         "valid": true,
-        "via": "raw",
         "event": {
           "verification_id": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
           "event": "status.updated",
@@ -86,7 +83,6 @@
       "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"resubmission_requested\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":null,\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
       "expect": {
         "valid": true,
-        "via": "raw",
         "event": {
           "verification_id": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
           "event": "status.updated",
@@ -109,7 +105,6 @@
       "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"review\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":\"expected_details.name.mismatch\",\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"middle_name\":null,\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"gender\":\"F\",\"nationality\":\"DE\",\"place_of_birth\":\"BERLIN\",\"address\":null,\"document_number\":\"C01X00T47\",\"issue_date\":\"2020-04-14\",\"expiry_date\":\"2030-04-13\"}},\"expected_details\":{\"result\":\"mismatch\",\"fields\":{\"first_name\":{\"result\":\"match\",\"expected\":\"Jane\",\"document\":\"JANE\"},\"last_name\":{\"result\":\"mismatch\",\"expected\":\"Smith\",\"document\":\"DOE\"},\"date_of_birth\":{\"result\":\"match\",\"expected\":\"1990-04-12\",\"document\":\"1990-04-12\"}}}}",
       "expect": {
         "valid": true,
-        "via": "raw",
         "event": {
           "verification_id": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
           "event": "status.updated",
@@ -132,7 +127,6 @@
       "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"data.updated\",\"status\":\"approved\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":null,\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}},\"changed_fields\":[\"date_of_birth\"]}",
       "expect": {
         "valid": true,
-        "via": "raw",
         "event": {
           "verification_id": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
           "event": "data.updated",
@@ -155,7 +149,6 @@
       "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"status\":\"approved\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":null,\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
       "expect": {
         "valid": true,
-        "via": "raw",
         "event": {
           "verification_id": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
           "event": "status.updated",
@@ -178,7 +171,6 @@
       "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"held_for_something_new\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":null,\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
       "expect": {
         "valid": true,
-        "via": "raw",
         "event": {
           "verification_id": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
           "event": "status.updated",
@@ -204,7 +196,6 @@
       "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"declined\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":\"future.check.not_invented_yet\",\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
       "expect": {
         "valid": true,
-        "via": "raw",
         "event": {
           "verification_id": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
           "event": "status.updated",
@@ -230,7 +221,6 @@
       "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"something.new\",\"status\":\"approved\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":null,\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
       "expect": {
         "valid": true,
-        "via": "raw",
         "event": {
           "verification_id": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
           "event": "something.new",
@@ -256,7 +246,6 @@
       "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"approved\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":null,\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
       "expect": {
         "valid": true,
-        "via": "raw",
         "event": {
           "verification_id": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
           "event": "status.updated",
@@ -278,7 +267,6 @@
       "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"approved\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":null,\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
       "expect": {
         "valid": true,
-        "via": "raw",
         "event": {
           "verification_id": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
           "event": "status.updated",
@@ -301,7 +289,6 @@
       "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"approved\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":null,\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
       "expect": {
         "valid": true,
-        "via": "raw",
         "event": {
           "verification_id": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
           "event": "status.updated",
@@ -314,7 +301,7 @@
     },
     {
       "kind": "webhook.verify",
-      "name": "re-serialised body verifies through the canonical form",
+      "name": "re-serialised body is refused",
       "now": 1795049078,
       "headers": {
         "X-HMAC-Signature": "a486f158d3527f19fc95147329fba655a4e06fce2912a2119a25d4c86cb1eb6d",
@@ -324,17 +311,27 @@
       },
       "body": "{\"verification_id\": \"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\", \"event\": \"status.updated\", \"status\": \"declined\", \"external_id\": \"user-123\", \"external_metadata\": {\"name\": \"Jürgen — café\", \"url\": \"https:\\/\\/example.com\\/a\"}, \"reason\": \"document.face.mismatch\", \"timestamp\": \"2026-11-19T00:44:38+00:00\", \"document\": {\"type\": \"passport\", \"issuing_country\": \"DE\", \"issuing_subdivision\": null, \"fields\": {\"first_name\": \"JANE\", \"last_name\": \"DOE\", \"date_of_birth\": \"1990-04-12\", \"document_number\": \"C01X00T47\"}}}",
       "expect": {
-        "valid": true,
-        "via": "canonical",
-        "event": {
-          "verification_id": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
-          "event": "status.updated",
-          "status": "declined",
-          "reason": "document.face.mismatch",
-          "delivery_id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
-        }
+        "valid": false,
+        "code": "INVALID_SIGNATURE"
       },
-      "note": "The body has spaces after separators and escaped slashes; the signature is over the compact form."
+      "note": "The body has spaces after separators and escaped slashes; the signature is over the compact form of the same JSON."
+    },
+    {
+      "kind": "webhook.verify",
+      "name": "a duplicated key added after signing is refused",
+      "now": 1795049078,
+      "headers": {
+        "X-HMAC-Signature": "3a49bfde1b6f3e2eafe204c87027b857b455730b0e1dc11a6ad8ece445e5e60d",
+        "X-Timestamp": "1795049078",
+        "X-Auth-Client": "vector-api-key-2026",
+        "X-ProofAge-Webhook-Delivery-Id": "0199c4b2-7d1e-7a3f-9c0e-5b6a7c8d9e0f"
+      },
+      "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"approved\",\"status\":\"declined\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":\"document.face.mismatch\",\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
+      "expect": {
+        "valid": false,
+        "code": "INVALID_SIGNATURE"
+      },
+      "note": "Most parsers keep the last value, so a re-encoding of this body is the signed one."
     },
     {
       "kind": "webhook.verify",
@@ -349,7 +346,6 @@
       "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"declined\",\"external_id\":\"user-123\",\"external_metadata\":{\"name\":\"Jürgen — café\",\"url\":\"https://example.com/a\"},\"reason\":\"document.face.mismatch\",\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
       "expect": {
         "valid": true,
-        "via": "raw",
         "event": {
           "verification_id": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
           "event": "status.updated",
@@ -372,7 +368,6 @@
       "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"approved\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":null,\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
       "expect": {
         "valid": true,
-        "via": "raw",
         "event": {
           "verification_id": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
           "event": "status.updated",
@@ -428,7 +423,6 @@
       "body": "{\"verification_id\":\"0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b\",\"event\":\"status.updated\",\"status\":\"approved\",\"external_id\":\"user-123\",\"external_metadata\":{\"plan\":\"premium\"},\"reason\":null,\"timestamp\":\"2026-11-19T00:44:38+00:00\",\"document\":{\"type\":\"passport\",\"issuing_country\":\"DE\",\"issuing_subdivision\":null,\"fields\":{\"first_name\":\"JANE\",\"last_name\":\"DOE\",\"date_of_birth\":\"1990-04-12\",\"document_number\":\"C01X00T47\"}}}",
       "expect": {
         "valid": true,
-        "via": "raw",
         "event": {
           "verification_id": "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
           "event": "status.updated",

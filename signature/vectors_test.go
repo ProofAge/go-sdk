@@ -214,11 +214,8 @@ func TestWebhookVectors(t *testing.T) {
 				t.Fatalf("raw-body signature refused: %v", err)
 			}
 			if c.ExpectedCanonical != "" {
-				if err := signature.VerifyWebhook([]byte(c.Payload), c.ExpectedCanonical, ts, "pk", opts); err != nil {
-					t.Fatalf("canonical re-encoding signature refused: %v", err)
-				}
-				if got, ok := signature.CanonicalizeJSON([]byte(c.Payload)); !ok || got == c.Payload {
-					t.Fatalf("canonical form = %q, %v; want a form that differs from the raw body", got, ok)
+				if err := signature.VerifyWebhook([]byte(c.Payload), c.ExpectedCanonical, ts, "pk", opts); err == nil {
+					t.Fatal("a signature over a re-encoding of the body was accepted")
 				}
 			}
 		})
