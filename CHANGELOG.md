@@ -10,15 +10,17 @@ Implements ProofAge SDK standard v3.
 
 ### Security
 
-- A webhook whose body was re-serialised on the way (by a proxy, or by a framework that hands you
-  parsed JSON) is now `INVALID_SIGNATURE`. Before, a signature over the body's compact JSON
-  re-encoding was accepted too, so a body with other whitespace or other string escapes verified
-  although ProofAge never signed those bytes. The status could not be changed this way. Pass the raw
-  request body. ProofAge signs the exact bytes it sends.
+- **Breaking:** a webhook signature is now checked against the raw request body only. A body that
+  was parsed and re-serialised before verification (by a proxy, or because your framework hands you
+  parsed JSON) is refused as `INVALID_SIGNATURE`: pass the raw request body. Direct deliveries are
+  unaffected, because ProofAge signs the exact bytes it sends. Before, a signature over the body's
+  compact JSON re-encoding was accepted too, so a body with different whitespace or different string
+  escapes verified although ProofAge never signed those bytes. The `status` your handler sees could
+  not be changed this way.
 
 ### Removed
 
-- `signature.CanonicalizeJSON`, which only that check used.
+- `signature.CanonicalizeJSON`, which only the removed fallback used.
 
 ## [0.5.0] - 2026-12-30
 
